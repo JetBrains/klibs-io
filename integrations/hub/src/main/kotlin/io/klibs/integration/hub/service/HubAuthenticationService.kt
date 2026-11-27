@@ -8,6 +8,8 @@ import io.klibs.integration.hub.configuration.properties.HubAuthenticationProper
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
+import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.Timer
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -26,6 +28,7 @@ class HubAuthenticationService(
     private val hubHttpClient: OkHttpClient,
     private val objectMapper: ObjectMapper,
     private val properties: HubAuthenticationProperties,
+    private val meterRegistry: MeterRegistry,
 ) {
     private val baseUrl = properties.baseUrl.trimEnd('/')
 
@@ -45,12 +48,12 @@ class HubAuthenticationService(
 
     fun authenticate(code: String, codeVerifier: String): String {
         try {
-            val tokenResponse = execute(tokenRequest(code, codeVerifier), tokenExchange = true)
+            val tokenResponse = execute(tokenRequest(code, codeVerifier), TOKEN_ENDPOINT, ::parseTokenResponse)
             val token = requiredText(tokenResponse, "access_token")
             if (!requiredText(tokenResponse, "token_type").equals("Bearer", ignoreCase = true)) {
                 throw HubAuthenticationException(HubAuthenticationFailure.MALFORMED_RESPONSE)
             }
-            val user = execute(userInfoRequest(token), tokenExchange = false)
+            val user = execute(userInfoRequest(token), USER_INFO_ENDPOINT, ::parseResponse)
             return requiredText(user, "sub")
         } catch (exception: Exception) {
             val failure = when (exception) {
@@ -68,7 +71,7 @@ class HubAuthenticationService(
 
     // klibs.io is a public Hub client: it sends client_id instead of a secret, and PKCE proves the code is ours.
     private fun tokenRequest(code: String, codeVerifier: String): Request = Request.Builder()
-        .url("$baseUrl/api/rest/oauth2/token")
+        .url("$baseUrl/api/rest/oauth2/$TOKEN_ENDPOINT")
         .header("Accept", "application/json")
         .post(
             FormBody.Builder()
@@ -82,19 +85,26 @@ class HubAuthenticationService(
         .build()
 
     private fun userInfoRequest(token: String): Request = Request.Builder()
-        .url("$baseUrl/api/rest/oauth2/userinfo")
+        .url("$baseUrl/api/rest/oauth2/$USER_INFO_ENDPOINT")
         .header("Accept", "application/json")
         .header("Authorization", "Bearer $token")
         .build()
 
-    private fun execute(request: Request, tokenExchange: Boolean): JsonNode {
-        return hubHttpClient.newCall(request).execute().use { response ->
-            parseResponse(response, tokenExchange)
+    private fun execute(request: Request, endpoint: String, readResponse: (Response) -> JsonNode): JsonNode {
+        val sample = Timer.start(meterRegistry)
+        try {
+            return hubHttpClient.newCall(request).execute().use { response ->
+                readResponse(response)
+            }
+        } finally {
+            sample.stop(
+                Timer.builder("klibs.auth.hub.request")
+                    .description("Time spent requesting and parsing a Hub response, including failures")
+                    .tag("endpoint", endpoint)
+                    .register(meterRegistry),
+            )
         }
     }
-
-    private fun parseResponse(response: Response, tokenExchange: Boolean): JsonNode =
-        if (tokenExchange) parseTokenResponse(response) else parseResponse(response)
 
     private fun parseTokenResponse(response: Response): JsonNode {
         if (response.code !in OAUTH_ERROR_STATUSES) return parseResponse(response)
@@ -125,5 +135,7 @@ class HubAuthenticationService(
     private companion object {
         val log = LoggerFactory.getLogger(HubAuthenticationService::class.java)
         val OAUTH_ERROR_STATUSES = 400..401
+        const val TOKEN_ENDPOINT = "token"
+        const val USER_INFO_ENDPOINT = "userinfo"
     }
 }
