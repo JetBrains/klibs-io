@@ -4,11 +4,13 @@ import io.klibs.app.configuration.HUB_CALLBACK_PATH
 import io.klibs.app.configuration.HUB_SIGN_IN_PATH
 import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.SessionCookieService
+import io.klibs.core.user.dto.CreatedSessionDTO
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.enums.OAuthLoginError
 import io.klibs.core.user.service.HubLoginService
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.PkceService
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
-import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
 import io.micrometer.core.annotation.Timed
@@ -25,6 +27,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 import java.time.Duration
 import java.time.Instant
@@ -78,44 +81,64 @@ class HubAuthenticationController(
         @Schema(description = "OAuth error returned by Hub instead of an authorization code", example = "access_denied")
         @RequestParam(required = false) error: String?,
     ): ResponseEntity<Void> {
-        val attempt = loginCookieService.validateAndConsumeLoginAttempt(request, response, state)
-            ?: return errorResponse(HttpStatus.BAD_REQUEST)
+        val attempt = when (val result = loginCookieService.validateAndConsumeLoginAttempt(request, response, state)) {
+            null -> return badRequest()
+            is OAuthLoginResult.Failure -> return redirect(result.redirectUrl, result.error)
+            is OAuthLoginResult.Success -> result
+        }
         if (error != null) {
             log.warn("Rejected Hub callback: oauth_error")
-            return errorResponse(HttpStatus.BAD_REQUEST)
+            val failure = if (error == ACCESS_DENIED_ERROR) OAuthLoginError.CANCELLED else OAuthLoginError.FAILED
+            return redirect(attempt.redirectUrl, failure)
         }
         if (code.isNullOrBlank()) {
             log.warn("Rejected Hub callback: missing_code")
-            return errorResponse(HttpStatus.BAD_REQUEST)
+            return redirect(attempt.redirectUrl, OAuthLoginError.FAILED)
         }
+        return completeLogin(attempt, response, code)
+    }
+
+    private fun completeLogin(
+        attempt: OAuthLoginResult.Success,
+        response: HttpServletResponse,
+        code: String,
+    ): ResponseEntity<Void> {
         val session = try {
             hubLoginService.login(code, attempt.codeVerifier)
         } catch (exception: HubAuthenticationException) {
-            return errorResponse(
-                when (exception.failure) {
-                    HubAuthenticationFailure.OAUTH_ERROR -> HttpStatus.BAD_REQUEST
-                    HubAuthenticationFailure.TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT
-                    else -> HttpStatus.BAD_GATEWAY
-                },
-            )
+            return redirect(attempt.redirectUrl, OAuthLoginError.FAILED)
         }
+        setSessionCookie(response, session)
+        return redirect(attempt.redirectUrl)
+    }
+
+    private fun setSessionCookie(response: HttpServletResponse, session: CreatedSessionDTO) {
         val cookie = sessionCookieService.createSessionCookie(
             session.token,
             Duration.between(Instant.now(), session.expiresAt),
         )
         // Keep the login-cookie deletion alongside the new session cookie.
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString())
+    }
+
+    private fun redirect(url: String, error: OAuthLoginError? = null): ResponseEntity<Void> {
+        val location = if (error == null) URI.create(url) else UriComponentsBuilder.fromUriString(url)
+            .replaceQueryParam(SIGN_IN_ERROR_PARAMETER, error.parameterValue)
+            .build(true)
+            .toUri()
         return ResponseEntity.status(HttpStatus.FOUND)
-            .location(URI.create(attempt.redirectUrl))
+            .location(location)
             .cacheControl(CacheControl.noStore())
             .build()
     }
 
-    private fun errorResponse(status: HttpStatus): ResponseEntity<Void> = ResponseEntity.status(status)
+    private fun badRequest(): ResponseEntity<Void> = ResponseEntity.badRequest()
         .cacheControl(CacheControl.noStore())
         .build()
 
     private companion object {
         val log = LoggerFactory.getLogger(HubAuthenticationController::class.java)
+        const val SIGN_IN_ERROR_PARAMETER = "signInError"
+        const val ACCESS_DENIED_ERROR = "access_denied"
     }
 }

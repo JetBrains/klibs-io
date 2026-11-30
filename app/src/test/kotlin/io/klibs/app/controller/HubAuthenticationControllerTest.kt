@@ -2,7 +2,7 @@ package io.klibs.app.controller
 
 import BaseUnitWithDbLayerTest
 import io.klibs.app.service.LoginCookieService
-import io.klibs.core.user.dto.OAuthLoginCallbackDto
+import io.klibs.core.user.dto.OAuthLoginResult
 import io.klibs.core.user.service.PkceService
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
@@ -23,6 +23,7 @@ import java.net.URLDecoder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -122,14 +123,14 @@ class HubAuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             .queryParams.toSingleValueMap()
             .mapValues { (_, value) -> URLDecoder.decode(value, Charsets.UTF_8) }
 
-    private fun validateLoginAttempt(response: MockHttpServletResponse): OAuthLoginCallbackDto {
+    private fun validateLoginAttempt(response: MockHttpServletResponse): OAuthLoginResult.Success {
         val cookie = MockCookie.parse(assertNotNull(response.getHeader(HttpHeaders.SET_COOKIE)))
         val request = MockHttpServletRequest().apply { setCookies(cookie) }
-        return assertNotNull(
+        return assertIs<OAuthLoginResult.Success>(
             loginCookieService.validateAndConsumeLoginAttempt(
                 request,
                 MockHttpServletResponse(),
-                authorizationParameters(response)["state"],
+                assertNotNull(authorizationParameters(response)["state"]),
             ),
         )
     }

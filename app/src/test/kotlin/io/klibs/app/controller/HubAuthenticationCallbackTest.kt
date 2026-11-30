@@ -2,6 +2,7 @@ package io.klibs.app.controller
 
 import BaseUnitWithDbLayerTest
 import io.klibs.core.user.model.ExternalUserIdentity
+import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 import io.klibs.core.user.repository.UserRepository
 import io.klibs.core.user.repository.UserSessionRepository
 import io.klibs.core.user.service.AuthenticationHashingService
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.NullAndEmptySource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
@@ -159,11 +159,11 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
     }
 
     @Test
-    fun `a matching expired attempt clears its cookie without contacting Hub`() {
+    fun `a matching expired attempt redirects to the frontend and clears its cookie`() {
         val login = startLogin()
         val originalState = state(login)
-        val payload = "0.${originalState.substringAfter('.').substringBeforeLast('.')}"
-        val expiredState = "$payload.${hashingService.signOAuthState(payload)}"
+        val payload = "0$SEPARATOR${originalState.substringAfter(SEPARATOR).substringBeforeLast(SEPARATOR)}"
+        val expiredState = "$payload$SEPARATOR${hashingService.signOAuthState(payload)}"
         val cookie = loginCookie(login)
         cookie.value = cookie.value.replace(originalState, expiredState)
 
@@ -173,7 +173,7 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
             param("code", "authorization-code")
         }.andReturn().response
 
-        assertRejectedWithoutPersistence(response, 400)
+        assertFailedRedirect(response, "expired")
         assertLoginCookieDeleted(response)
         assertTrue(server.requests.isEmpty())
     }
@@ -184,7 +184,7 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
     fun `a matching callback without a usable code consumes the attempt without contacting Hub`(code: String?) {
         val response = callback(startLogin(), code = code)
 
-        assertRejectedWithoutPersistence(response, 400)
+        assertFailedRedirect(response, "failed")
         assertLoginCookieDeleted(response)
         assertTrue(server.requests.isEmpty())
     }
@@ -193,19 +193,19 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
     fun `an OAuth denial consumes the matching attempt even if a code is also supplied`() {
         val response = callback(startLogin(), error = "access_denied")
 
-        assertRejectedWithoutPersistence(response, 400)
+        assertFailedRedirect(response, "cancelled")
         assertLoginCookieDeleted(response)
         assertTrue(server.requests.isEmpty())
     }
 
     @ParameterizedTest
-    @CsvSource("400,400", "401,400", "500,502", "503,502")
-    fun `token endpoint failures clear the attempt without creating local credentials`(upstream: Int, expected: Int) {
+    @ValueSource(ints = [400, 401, 500, 503])
+    fun `token endpoint failures clear the attempt without creating local credentials`(upstream: Int) {
         server.tokenResponse = upstream to """{"error":"invalid_grant","error_description":"private details"}"""
 
         val response = callback(startLogin())
 
-        assertRejectedWithoutPersistence(response, expected, "token endpoint HTTP $upstream")
+        assertFailedRedirect(response, "failed")
         assertLoginCookieDeleted(response)
         assertEquals(1, server.requests.size)
     }
@@ -217,7 +217,7 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
 
         val response = callback(startLogin())
 
-        assertRejectedWithoutPersistence(response, 502, "token endpoint HTTP $status redirect")
+        assertFailedRedirect(response, "failed")
         assertLoginCookieDeleted(response)
         assertEquals(
             listOf("/hub/api/rest/oauth2/token"),
@@ -233,17 +233,17 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
 
         val response = callback(startLogin())
 
-        assertRejectedWithoutPersistence(response, 502, "userinfo response=$body")
+        assertFailedRedirect(response, "failed")
         assertLoginCookieDeleted(response)
     }
 
     @Test
-    fun `a stalled Hub response returns 504 and clears the matching login cookie`() {
+    fun `a stalled Hub response redirects to the frontend and clears the matching login cookie`() {
         server.userInfoBodyGate = CountDownLatch(1)
         try {
             val response = callback(startLogin())
 
-            assertRejectedWithoutPersistence(response, 504)
+            assertFailedRedirect(response, "failed")
             assertLoginCookieDeleted(response)
         } finally {
             server.userInfoBodyGate?.countDown()
@@ -261,7 +261,9 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
             param("code", "authorization-code")
         }.andReturn().response
 
-        assertEquals(400, response.status)
+        assertEquals(302, response.status)
+        assertEquals("https://frontend.example/?signInError=expired", response.redirectedUrl)
+        assertTrue(response.getHeaders(HttpHeaders.SET_COOKIE).isEmpty())
         assertEquals(1, userRepository.count())
         assertEquals(1, sessionRepository.count())
         assertTrue(server.requests.isEmpty())
@@ -306,6 +308,16 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
         assertEquals(0, userRepository.count(), "$scenario: must not create a user")
         assertEquals(0, sessionRepository.count(), "$scenario: must not create a session")
         assertTrue(response.cookies.none { it.name == "test_session" }, "$scenario: must not set a session cookie")
+    }
+
+    private fun assertFailedRedirect(response: MockHttpServletResponse, error: String) {
+        assertEquals(302, response.status)
+        assertEquals("https://frontend.example/?signInError=$error", response.redirectedUrl)
+        assertEquals("", response.contentAsString)
+        assertTrue(assertNotNull(response.getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store"))
+        assertEquals(0, userRepository.count())
+        assertEquals(0, sessionRepository.count())
+        assertTrue(response.cookies.none { it.name == "test_session" })
     }
 
     private fun assertLoginCookieDeleted(response: MockHttpServletResponse) {

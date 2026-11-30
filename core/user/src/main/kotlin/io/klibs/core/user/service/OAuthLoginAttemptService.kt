@@ -1,7 +1,10 @@
 package io.klibs.core.user.service
 
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
-import io.klibs.core.user.dto.OAuthLoginCallbackDto
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.enums.OAuthLoginError
+import io.klibs.core.user.model.OAuthState
+import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -10,10 +13,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Clock
 import java.util.Base64
-import io.klibs.core.user.dto.OAuthLoginResult
-import io.klibs.core.user.enums.OAuthLoginError
-import io.klibs.core.user.model.OAuthState
-import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 
 @Service
 @ConditionalOnProperty(ENABLED_PROPERTY, havingValue = "true")
