@@ -223,8 +223,9 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   <br>
 
-  - Callback does not match the current login attempt -> reject it without clearing the login cookie.
-  - Callback fails after matching the current login attempt -> OAuth error response and clear the login cookie.
+  - Missing, mismatched, or expired login attempt with a valid signed state -> redirect to its frontend `returnTo` with
+    `signInError=expired`, without calling Hub or creating a session. An unmatched login cookie is not cleared.
+  - Callback fails after matching the current login attempt -> clear the login cookie and return an OAuth error response.
   - `returnTo` is parsed and validated after URL decoding. Absolute URLs, scheme-relative URLs, decoded backslashes, decoded
     control characters, or unparsable values -> fallback to `/`.
   - Session cookie exists but session is expired or missing -> `/auth/current-user` and user-only requests return `401`;
@@ -361,12 +362,15 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   <br>
 
-  - An **OAuth error response** is a non-cacheable backend HTTP error response, not a success redirect.
-  - After the callback matches the current login attempt, it clears the login cookie and does not set a local session cookie.
-  - Local callback/login-attempt validation failures return `400`.
-  - Hub timeout returns `504`.
-  - Unavailable or malformed Hub responses return `502`.
-  - Hub OAuth errors such as `invalid_grant` return `400`.
+  - An **OAuth error response** is non-cacheable and does not set a local session cookie.
+  - Missing, malformed, or incorrectly signed state returns `400` without a redirect.
+  - With a valid signed state, failures redirect to its trusted frontend `returnTo`, preserving its query and fragment.
+    The backend replaces the `signInError` query parameter with `cancelled` for Hub `access_denied`, `expired` for a missing,
+    mismatched, or expired login attempt, and `failed` for other errors, including missing code and Hub failures.
+  - State expiry is required for authentication, but not for a failure redirect. No failure redirect calls Hub or creates
+    a session when the login attempt is invalid.
+  - After the callback matches the current login attempt, it clears the login cookie on success or failure. Unmatched
+    callbacks leave the current login cookie untouched.
 
   </details>
 
