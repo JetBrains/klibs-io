@@ -4,7 +4,7 @@ import io.klibs.app.configuration.MetricsConfiguration
 import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
-import io.klibs.core.user.dto.OAuthLoginCallbackDto
+import io.klibs.core.user.dto.OAuthLoginResult
 import io.klibs.core.user.service.HubLoginService
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
@@ -15,7 +15,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.EnableAspectJAutoProxy
@@ -38,12 +38,12 @@ class HubAuthenticationMetricsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = [302, 400, 504])
-    fun `records callback processing time for successful and rejected attempts`(status: Int) {
+    @CsvSource("302,302", "400,400", "504,302")
+    fun `records callback processing time for successful and rejected attempts`(status: Int, expectedStatus: Int) {
         val loginCookieService = mockk<LoginCookieService>()
         every { loginCookieService.validateAndConsumeLoginAttempt(any(), any(), any()) } answers {
             clock.add(Duration.ofMillis(25))
-            if (status == 400) null else OAuthLoginCallbackDto("verifier", "https://frontend.example/")
+            if (status == 400) null else OAuthLoginResult.Success("verifier", "https://frontend.example/")
         }
         val hubLoginService = mockk<HubLoginService>()
         if (status == 504) {
@@ -75,7 +75,7 @@ class HubAuthenticationMetricsTest {
                 uut.get("/auth/hub/callback") {
                     param("state", "state")
                     param("code", "code")
-                }.andExpect { status { isEqualTo(status) } }
+                }.andExpect { status { isEqualTo(expectedStatus) } }
 
                 val timer = registry.get("klibs.auth.hub.callback").timer()
                 assertEquals(1, timer.count())
