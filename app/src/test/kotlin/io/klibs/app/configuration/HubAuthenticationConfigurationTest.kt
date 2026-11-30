@@ -2,6 +2,7 @@ package io.klibs.app.configuration
 
 import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.SessionCookieService
+import io.klibs.core.user.dto.OAuthLoginResult
 import io.klibs.core.user.service.FrontendRedirectService
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.OAuthLoginSettings
@@ -21,6 +22,7 @@ import org.springframework.mock.web.MockHttpServletResponse
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -58,7 +60,7 @@ class HubAuthenticationConfigurationTest {
             val request = MockHttpServletRequest().apply { setCookies(Cookie(cookie.name, cookie.value)) }
             val response = MockHttpServletResponse()
 
-            val validated = assertNotNull(
+            val validated = assertIs<OAuthLoginResult.Success>(
                 cookieService.validateAndConsumeLoginAttempt(request, response, attempt.state),
             )
 

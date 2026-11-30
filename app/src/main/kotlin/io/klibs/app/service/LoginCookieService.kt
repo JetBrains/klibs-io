@@ -2,7 +2,8 @@ package io.klibs.app.service
 
 import io.klibs.app.configuration.properties.UserAuthenticationProperties
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
-import io.klibs.core.user.dto.OAuthLoginCallbackDto
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.OAuthLoginSettings
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
@@ -28,17 +29,17 @@ class LoginCookieService(
     fun createLoginCookie(attempt: OAuthLoginAttemptDto): ResponseCookie =
         sessionCookieService.createAuthenticationCookie(
             cookieName,
-            "${attempt.state}.${attempt.codeVerifier}",
+            "${attempt.state}$SEPARATOR${attempt.codeVerifier}",
             loginSettings.attemptTtl,
         )
 
     fun validateAndConsumeLoginAttempt(
         request: HttpServletRequest,
         response: HttpServletResponse,
-        state: String?,
-    ): OAuthLoginCallbackDto? {
+        state: String,
+    ): OAuthLoginResult? {
         val attempt = readLoginAttempt(request)
-        if (loginAttemptService.matchesBrowserAttempt(state, attempt)) {
+        attempt?.takeIf { loginAttemptService.matchesBrowserAttempt(state, it) }?.let {
             // Set cleanup before continuing: a later validation or Hub error must still consume the matching cookie.
             val deletionCookie = sessionCookieService.createAuthenticationCookie(cookieName, "", Duration.ZERO)
             response.addHeader(HttpHeaders.SET_COOKIE, deletionCookie.toString())
@@ -47,8 +48,8 @@ class LoginCookieService(
     }
 
     private fun readLoginAttempt(request: HttpServletRequest): OAuthLoginAttemptDto? {
-        val value = request.cookies?.filter { it.name == cookieName }?.singleOrNull()?.value ?: return null
-        val separator = value.lastIndexOf('.')
+        val value = request.cookies?.singleOrNull { it.name == cookieName }?.value ?: return null
+        val separator = value.lastIndexOf(SEPARATOR)
         if (separator <= 0 || separator == value.lastIndex) return null
         return OAuthLoginAttemptDto(value.substring(0, separator), value.substring(separator + 1))
     }

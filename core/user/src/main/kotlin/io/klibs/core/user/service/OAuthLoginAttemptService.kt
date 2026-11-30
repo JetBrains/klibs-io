@@ -10,6 +10,10 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Clock
 import java.util.Base64
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.enums.OAuthLoginError
+import io.klibs.core.user.model.OAuthState
+import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 
 @Service
 @ConditionalOnProperty(ENABLED_PROPERTY, havingValue = "true")
@@ -27,29 +31,36 @@ class OAuthLoginAttemptService(
         val nonce = ByteArray(NONCE_SIZE_BYTES).also(secureRandom::nextBytes)
         val encodedReturnTo = encode(frontendRedirectService.sanitizeReturnTo(returnTo).toByteArray(Charsets.UTF_8))
         // The public challenge binds the cookie's secret verifier without exposing it in URL-visible state.
-        val payload = "$expiresAt.${encode(nonce)}.$encodedReturnTo.${pkceService.createChallenge(codeVerifier)}"
-        return OAuthLoginAttemptDto("$payload.${hashingService.signOAuthState(payload)}", codeVerifier)
+        val payload = OAuthState(
+            expiresAt, encode(nonce), encodedReturnTo, pkceService.createChallenge(codeVerifier),
+        ).encode()
+        return OAuthLoginAttemptDto("$payload$SEPARATOR${hashingService.signOAuthState(payload)}", codeVerifier)
     }
 
     /** Establishes cookie ownership only; a matching but invalid/expired attempt still needs cookie cleanup. */
-    fun matchesBrowserAttempt(state: String?, attempt: OAuthLoginAttemptDto?): Boolean =
-        state != null && attempt != null && constantTimeEquals(state, attempt.state)
+    fun matchesBrowserAttempt(state: String, attempt: OAuthLoginAttemptDto): Boolean =
+        constantTimeEquals(state, attempt.state)
 
-    fun validateLoginAttempt(state: String?, attempt: OAuthLoginAttemptDto?): OAuthLoginCallbackDto? {
-        val credentials = attempt ?: return reject("missing_login_attempt")
-        if (!matchesBrowserAttempt(state, credentials)) return reject("unmatched_state")
-        val parts = credentials.state.split('.')
-        if (parts.size != STATE_PARTS_COUNT) return reject("malformed_state")
-        val (expiry, _, encodedReturnTo, challenge, signature) = parts
-        val payload = credentials.state.substringBeforeLast('.')
+    fun validateLoginAttempt(state: String, attempt: OAuthLoginAttemptDto?): OAuthLoginResult? {
+        val verifiedState = verifiedState(state) ?: return null
+        val redirectUrl = settings.trustedFrontendOrigin + verifiedState.returnTo
+        return when {
+            attempt == null -> rejectAttempt("missing_login_attempt", redirectUrl, OAuthLoginError.EXPIRED)
+            !matchesBrowserAttempt(state, attempt) ->
+                rejectAttempt("unmatched_state", redirectUrl, OAuthLoginError.EXPIRED)
+            verifiedState.expiresAt <= clock.instant().epochSecond ->
+                rejectAttempt("expired_state", redirectUrl, OAuthLoginError.EXPIRED)
+            !constantTimeEquals(verifiedState.codeChallenge, pkceService.createChallenge(attempt.codeVerifier)) ->
+                rejectAttempt("verifier_mismatch", redirectUrl, OAuthLoginError.FAILED)
+            else -> OAuthLoginResult.Success(attempt.codeVerifier, redirectUrl)
+        }
+    }
+
+    private fun verifiedState(state: String): OAuthState? {
+        val payload = state.substringBeforeLast(SEPARATOR, "")
+        val signature = state.substringAfterLast(SEPARATOR, "")
         if (!constantTimeEquals(signature, hashingService.signOAuthState(payload))) return reject("invalid_signature")
-        // A valid signature proves this service built the payload, so its fields need no format checks.
-        if (expiry.toLong() <= clock.instant().epochSecond) return reject("expired_state")
-        // The verifier comes from the unsigned cookie part, so it is still checked against the signed challenge.
-        val actualChallenge = pkceService.createChallenge(credentials.codeVerifier)
-        if (!constantTimeEquals(challenge, actualChallenge)) return reject("verifier_mismatch")
-        val returnTo = String(Base64.getUrlDecoder().decode(encodedReturnTo), Charsets.UTF_8)
-        return OAuthLoginCallbackDto(credentials.codeVerifier, settings.trustedFrontendOrigin + returnTo)
+        return OAuthState.fromString(payload) ?: reject("malformed_state")
     }
 
     private fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
@@ -57,14 +68,18 @@ class OAuthLoginAttemptService(
     private fun constantTimeEquals(first: String, second: String): Boolean =
         MessageDigest.isEqual(first.toByteArray(Charsets.UTF_8), second.toByteArray(Charsets.UTF_8))
 
-    private fun reject(category: String): OAuthLoginCallbackDto? {
+    private fun reject(category: String): Nothing? {
         log.warn("Rejected OAuth login attempt: {}", category)
         return null
+    }
+
+    private fun rejectAttempt(category: String, redirectUrl: String, error: OAuthLoginError): OAuthLoginResult.Failure {
+        log.warn("Rejected OAuth login attempt: {}", category)
+        return OAuthLoginResult.Failure(redirectUrl, error)
     }
 
     private companion object {
         val log = LoggerFactory.getLogger(OAuthLoginAttemptService::class.java)
         const val NONCE_SIZE_BYTES = 32
-        const val STATE_PARTS_COUNT = 5
     }
 }

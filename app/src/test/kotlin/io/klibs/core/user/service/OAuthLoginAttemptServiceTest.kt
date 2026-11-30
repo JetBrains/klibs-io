@@ -1,9 +1,12 @@
 package io.klibs.core.user.service
 
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.enums.OAuthLoginError
+import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.NullAndEmptySource
+import org.junit.jupiter.params.provider.EmptySource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.Clock
 import java.time.Duration
@@ -12,6 +15,7 @@ import java.time.ZoneOffset
 import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -27,7 +31,7 @@ class OAuthLoginAttemptServiceTest {
     fun `accepts a signed attempt with the browser cookie and PKCE proof`() {
         val attempt = uut.createLoginAttempt("/search?q=C%2B%2B")
 
-        val validated = assertNotNull(uut.validateLoginAttempt(attempt.state, attempt))
+        val validated = assertIs<OAuthLoginResult.Success>(uut.validateLoginAttempt(attempt.state, attempt))
 
         assertEquals(attempt.codeVerifier, validated.codeVerifier)
         assertEquals("https://frontend.example/search?q=C%2B%2B", validated.redirectUrl)
@@ -44,16 +48,18 @@ class OAuthLoginAttemptServiceTest {
     }
 
     @Test
-    fun `rejects a callback without a login cookie`() {
+    fun `missing login cookie permits only an expired-attempt redirect`() {
         val attempt = uut.createLoginAttempt("/")
 
-        assertNull(uut.validateLoginAttempt(attempt.state, null))
+        val failure = assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(attempt.state, null))
+        assertEquals(OAuthLoginError.EXPIRED, failure.error)
+        assertEquals("https://frontend.example/", failure.redirectUrl)
     }
 
     @ParameterizedTest
-    @NullAndEmptySource
+    @EmptySource
     @ValueSource(strings = [" ", "unrelated-state"])
-    fun `rejects a callback without the matching state`(state: String?) {
+    fun `rejects a callback without the matching state`(state: String) {
         val attempt = uut.createLoginAttempt("/")
 
         assertFalse(uut.matchesBrowserAttempt(state, attempt))
@@ -66,15 +72,16 @@ class OAuthLoginAttemptServiceTest {
         val second = uut.createLoginAttempt("/")
 
         assertFalse(uut.matchesBrowserAttempt(first.state, second))
-        assertNull(uut.validateLoginAttempt(first.state, second))
+        val failure = assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(first.state, second))
+        assertEquals(OAuthLoginError.EXPIRED, failure.error)
     }
 
     @Test
     fun `recognizes but rejects a matched state with a modified signature`() {
         val original = uut.createLoginAttempt("/")
-        val signature = original.state.substringAfterLast('.')
+        val signature = original.state.substringAfterLast(SEPARATOR)
         val replacement = if (signature.first() == '0') '1' else '0'
-        val state = original.state.substringBeforeLast('.') + "." + replacement + signature.drop(1)
+        val state = original.state.substringBeforeLast(SEPARATOR) + SEPARATOR + replacement + signature.drop(1)
         val attempt = OAuthLoginAttemptDto(state, original.codeVerifier)
 
         assertTrue(uut.matchesBrowserAttempt(state, attempt))
@@ -84,9 +91,9 @@ class OAuthLoginAttemptServiceTest {
     @Test
     fun `rejects a modified returnTo even when state and cookie were modified together`() {
         val original = uut.createLoginAttempt("/project/kotlin")
-        val parts = original.state.split('.').toMutableList()
+        val parts = original.state.split(SEPARATOR).toMutableList()
         parts[2] = encode("//evil.example")
-        val state = parts.joinToString(".")
+        val state = parts.joinToString(SEPARATOR.toString())
 
         assertNull(uut.validateLoginAttempt(state, OAuthLoginAttemptDto(state, original.codeVerifier)))
     }
@@ -96,7 +103,8 @@ class OAuthLoginAttemptServiceTest {
         val original = uut.createLoginAttempt("/")
         val changed = OAuthLoginAttemptDto(original.state, pkceService.createVerifier())
 
-        assertNull(uut.validateLoginAttempt(original.state, changed))
+        val failure = assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(original.state, changed))
+        assertEquals(OAuthLoginError.FAILED, failure.error)
     }
 
     @ParameterizedTest
@@ -104,7 +112,10 @@ class OAuthLoginAttemptServiceTest {
     fun `rejects a malformed verifier in a matching cookie`(verifier: String) {
         val original = uut.createLoginAttempt("/")
 
-        assertNull(uut.validateLoginAttempt(original.state, OAuthLoginAttemptDto(original.state, verifier)))
+        val failure = assertIs<OAuthLoginResult.Failure>(
+            uut.validateLoginAttempt(original.state, OAuthLoginAttemptDto(original.state, verifier)),
+        )
+        assertEquals(OAuthLoginError.FAILED, failure.error)
     }
 
     @Test
@@ -121,7 +132,10 @@ class OAuthLoginAttemptServiceTest {
         val uut = serviceAt(NOW.plus(settings.attemptTtl))
 
         assertTrue(uut.matchesBrowserAttempt(attempt.state, attempt))
-        assertNull(uut.validateLoginAttempt(attempt.state, attempt))
+        assertEquals(
+            OAuthLoginError.EXPIRED,
+            assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(attempt.state, attempt)).error,
+        )
     }
 
     @Test
@@ -129,7 +143,10 @@ class OAuthLoginAttemptServiceTest {
         val attempt = uut.createLoginAttempt("/")
         val uut = serviceAt(NOW.plus(settings.attemptTtl).plusSeconds(1))
 
-        assertNull(uut.validateLoginAttempt(attempt.state, attempt))
+        assertEquals(
+            OAuthLoginError.EXPIRED,
+            assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(attempt.state, attempt)).error,
+        )
     }
 
     @Test
@@ -150,8 +167,26 @@ class OAuthLoginAttemptServiceTest {
     fun `unsafe returnTo is replaced with the frontend root before signing`() {
         val attempt = uut.createLoginAttempt("//evil.example")
 
-        val validated = assertNotNull(uut.validateLoginAttempt(attempt.state, attempt))
+        val validated = assertIs<OAuthLoginResult.Success>(uut.validateLoginAttempt(attempt.state, attempt))
         assertEquals("https://frontend.example/", validated.redirectUrl)
+    }
+
+    @Test
+    fun `an expired signed state without a cookie still returns its frontend destination`() {
+        val attempt = uut.createLoginAttempt("/search?q=C%2B%2B#results")
+        val uut = serviceAt(NOW.plus(settings.attemptTtl).plusSeconds(1))
+
+        val failure = assertIs<OAuthLoginResult.Failure>(uut.validateLoginAttempt(attempt.state, null))
+
+        assertEquals(OAuthLoginError.EXPIRED, failure.error)
+        assertEquals("https://frontend.example/search?q=C%2B%2B#results", failure.redirectUrl)
+    }
+
+    @Test
+    fun `tampered state cannot provide a redirect without a browser cookie`() {
+        val attempt = uut.createLoginAttempt("/search")
+
+        assertNull(uut.validateLoginAttempt(attempt.state + "x", null))
     }
 
     private fun serviceAt(

@@ -2,6 +2,8 @@ package io.klibs.app.service
 
 import io.klibs.app.configuration.properties.UserAuthenticationProperties
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
+import io.klibs.core.user.dto.OAuthLoginResult
+import io.klibs.core.user.enums.OAuthLoginError
 import io.klibs.core.user.service.AuthenticationHashingService
 import io.klibs.core.user.service.FrontendRedirectService
 import io.klibs.core.user.service.OAuthLoginAttemptService
@@ -10,7 +12,7 @@ import io.klibs.core.user.service.PkceService
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.NullAndEmptySource
+import org.junit.jupiter.params.provider.EmptySource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpHeaders
 import org.springframework.mock.web.MockCookie
@@ -22,6 +24,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,7 +55,9 @@ class LoginCookieServiceTest {
         val request = requestWith(attempt)
         val response = MockHttpServletResponse()
 
-        val validated = assertNotNull(uut.validateAndConsumeLoginAttempt(request, response, attempt.state))
+        val validated = assertIs<OAuthLoginResult.Success>(
+            uut.validateAndConsumeLoginAttempt(request, response, attempt.state),
+        )
 
         assertEquals(attempt.codeVerifier, validated.codeVerifier)
         assertEquals("https://frontend.example/project/JetBrains/kotlin", validated.redirectUrl)
@@ -76,9 +81,9 @@ class LoginCookieServiceTest {
     }
 
     @ParameterizedTest
-    @NullAndEmptySource
+    @EmptySource
     @ValueSource(strings = ["unrelated-state"])
-    fun `unmatched callback leaves the browser attempt intact`(state: String?) {
+    fun `unmatched callback leaves the browser attempt intact`(state: String) {
         val attempt = attemptService.createLoginAttempt("/")
         val request = requestWith(attempt)
         val response = MockHttpServletResponse()
@@ -94,7 +99,12 @@ class LoginCookieServiceTest {
         val uut = createCookieService(createAttemptService(NOW.plus(settings.attemptTtl)))
         val response = MockHttpServletResponse()
 
-        assertNull(uut.validateAndConsumeLoginAttempt(requestWith(attempt), response, attempt.state))
+        assertEquals(
+            OAuthLoginError.EXPIRED,
+            assertIs<OAuthLoginResult.Failure>(
+                uut.validateAndConsumeLoginAttempt(requestWith(attempt), response, attempt.state),
+            ).error,
+        )
         assertEquals(0, MockCookie.parse(assertNotNull(response.getHeader(HttpHeaders.SET_COOKIE))).maxAge)
     }
 
@@ -104,7 +114,12 @@ class LoginCookieServiceTest {
         val changed = OAuthLoginAttemptDto(attempt.state, PkceService().createVerifier())
         val response = MockHttpServletResponse()
 
-        assertNull(uut.validateAndConsumeLoginAttempt(requestWith(changed), response, attempt.state))
+        assertEquals(
+            OAuthLoginError.FAILED,
+            assertIs<OAuthLoginResult.Failure>(
+                uut.validateAndConsumeLoginAttempt(requestWith(changed), response, attempt.state),
+            ).error,
+        )
         assertEquals(0, MockCookie.parse(assertNotNull(response.getHeader(HttpHeaders.SET_COOKIE))).maxAge)
     }
 
@@ -152,7 +167,12 @@ class LoginCookieServiceTest {
         }
         val response = MockHttpServletResponse()
 
-        assertNull(uut.validateAndConsumeLoginAttempt(request, response, attempt.state))
+        assertEquals(
+            OAuthLoginError.EXPIRED,
+            assertIs<OAuthLoginResult.Failure>(
+                uut.validateAndConsumeLoginAttempt(request, response, attempt.state),
+            ).error,
+        )
         assertNull(response.getHeader(HttpHeaders.SET_COOKIE))
     }
 
