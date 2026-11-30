@@ -106,20 +106,30 @@ class HubAuthenticationService(
         }
     }
 
-    private fun parseResponse(response: Response, tokenExchange: Boolean): JsonNode {
-        if (!response.isSuccessful && (!tokenExchange || response.code !in OAUTH_ERROR_STATUSES)) {
-            throw HubAuthenticationException(HubAuthenticationFailure.UNAVAILABLE)
-        }
-        val json = objectMapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-            .readTree(response.body!!.byteStream())
-        if (tokenExchange && response.code in OAUTH_ERROR_STATUSES && json["error"]?.isTextual == true) {
+    private fun parseResponse(response: Response, tokenExchange: Boolean): JsonNode =
+        if (tokenExchange) parseTokenResponse(response) else parseResponse(response)
+
+    private fun parseTokenResponse(response: Response): JsonNode {
+        if (response.code !in OAUTH_ERROR_STATUSES) return parseResponse(response)
+        // Only the token endpoint reports a rejected authorization code as an OAuth error.
+        if (readJson(response)["error"]?.isTextual == true) {
             throw HubAuthenticationException(HubAuthenticationFailure.OAUTH_ERROR)
         }
-        if (!response.isSuccessful || json.has("error")) {
+        throw HubAuthenticationException(HubAuthenticationFailure.MALFORMED_RESPONSE)
+    }
+
+    private fun parseResponse(response: Response): JsonNode {
+        if (!response.isSuccessful) throw HubAuthenticationException(HubAuthenticationFailure.UNAVAILABLE)
+        val json = readJson(response)
+        if (json.has("error")) {
             throw HubAuthenticationException(HubAuthenticationFailure.MALFORMED_RESPONSE)
         }
         return json
     }
+
+    private fun readJson(response: Response): JsonNode =
+        objectMapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .readTree(response.body!!.byteStream())
 
     private fun requiredText(json: JsonNode, field: String): String =
         json[field]?.takeIf { it.isTextual }?.textValue()?.takeIf { it.isNotBlank() }
