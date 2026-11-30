@@ -7,9 +7,11 @@ import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginResult
 import io.klibs.core.user.enums.OAuthLoginError
-import io.klibs.core.user.service.HubLoginService
+import io.klibs.core.user.model.ExternalUserIdentity
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.PkceService
+import io.klibs.core.user.service.UserService
+import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
@@ -39,7 +41,8 @@ class HubAuthenticationController(
     private val loginAttemptService: OAuthLoginAttemptService,
     private val loginCookieService: LoginCookieService,
     private val pkceService: PkceService,
-    private val hubLoginService: HubLoginService,
+    private val userService: UserService,
+    private val userSessionService: UserSessionService,
     private val sessionCookieService: SessionCookieService,
 ) {
     @Operation(summary = "Start Hub sign-in", description = "Sets a temporary login cookie and redirects to Hub.")
@@ -103,11 +106,13 @@ class HubAuthenticationController(
         response: HttpServletResponse,
         code: String,
     ): ResponseEntity<Void> {
-        val session = try {
-            hubLoginService.login(code, attempt.codeVerifier)
+        val identity = try {
+            ExternalUserIdentity(hubAuthenticationService.authenticate(code, attempt.codeVerifier))
         } catch (exception: HubAuthenticationException) {
             return redirect(attempt.redirectUrl, OAuthLoginError.FAILED)
         }
+        val user = userService.findOrCreate(identity)
+        val session = userSessionService.createSession(user)
         setSessionCookie(response, session)
         return redirect(attempt.redirectUrl)
     }

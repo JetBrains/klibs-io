@@ -5,15 +5,19 @@ import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
+import io.klibs.core.user.entity.UserEntity
+import io.klibs.core.user.model.ExternalUserIdentity
 import io.klibs.core.user.model.OAuthState.Companion.SEPARATOR
 import io.klibs.core.user.service.AuthenticationHashingService
 import io.klibs.core.user.service.FrontendRedirectService
-import io.klibs.core.user.service.HubLoginService
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.OAuthLoginSettings
 import io.klibs.core.user.service.PkceService
+import io.klibs.core.user.service.UserService
+import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
+import io.klibs.integration.hub.service.HubAuthenticationService
 import io.mockk.every
 import io.mockk.mockk
 import jakarta.servlet.http.Cookie
@@ -56,10 +60,13 @@ class HubAuthenticationFailureTest {
     )
     private val sessionCookieService = SessionCookieService(properties)
     private val cookieService = LoginCookieService(properties, settings, attemptService, sessionCookieService)
-    private val hubLoginService = mockk<HubLoginService>()
+    private val hubAuthenticationService = mockk<HubAuthenticationService>()
+    private val userService = mockk<UserService>()
+    private val userSessionService = mockk<UserSessionService>()
     private val uut = MockMvcBuilders.standaloneSetup(
         HubAuthenticationController(
-            mockk(), attemptService, cookieService, pkceService, hubLoginService, sessionCookieService,
+            hubAuthenticationService, attemptService, cookieService, pkceService,
+            userService, userSessionService, sessionCookieService,
         ),
     ).build()
 
@@ -91,7 +98,7 @@ class HubAuthenticationFailureTest {
     @ParameterizedTest
     @EnumSource(HubAuthenticationFailure::class)
     fun `Hub failures redirect without exposing provider details`(failure: HubAuthenticationFailure) {
-        every { hubLoginService.login(any(), any()) } throws HubAuthenticationException(failure)
+        every { hubAuthenticationService.authenticate(any(), any()) } throws HubAuthenticationException(failure)
 
         val response = callback(attemptService.createLoginAttempt("/"))
 
@@ -119,8 +126,11 @@ class HubAuthenticationFailureTest {
         val response = callback(first, cookie = loginCookie(second))
 
         assertFailure(response, "https://frontend.example/first?signInError=expired", consumed = false)
-        every { hubLoginService.login(any(), any()) } returns
-            CreatedSessionDTO("new-session-token", Instant.now().plusSeconds(60))
+        val user = UserEntity(externalUserIdHash = "user-hash")
+        every { hubAuthenticationService.authenticate("authorization-code", second.codeVerifier) } returns "hub-user"
+        every { userService.findOrCreate(ExternalUserIdentity("hub-user")) } returns user
+        every { userSessionService.createSession(user) } returns
+            CreatedSessionDTO("new-session-token", Instant.now().plus(properties.session.idleTtl))
         val completed = callback(second)
         assertEquals(302, completed.status)
         assertEquals("https://frontend.example/second", completed.redirectedUrl)
