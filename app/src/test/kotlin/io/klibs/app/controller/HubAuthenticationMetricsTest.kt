@@ -5,9 +5,13 @@ import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginResult
-import io.klibs.core.user.service.HubLoginService
+import io.klibs.core.user.entity.UserEntity
+import io.klibs.core.user.model.ExternalUserIdentity
+import io.klibs.core.user.service.UserService
+import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
+import io.klibs.integration.hub.service.HubAuthenticationService
 import io.micrometer.core.instrument.MockClock
 import io.micrometer.core.instrument.simple.SimpleConfig
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
@@ -45,26 +49,12 @@ class HubAuthenticationMetricsTest {
             clock.add(Duration.ofMillis(25))
             if (status == 400) null else OAuthLoginResult.Success("verifier", "https://frontend.example/")
         }
-        val hubLoginService = mockk<HubLoginService>()
-        if (status == 504) {
-            every { hubLoginService.login(any(), any()) } throws
-                HubAuthenticationException(HubAuthenticationFailure.TIMEOUT)
-        } else {
-            every { hubLoginService.login(any(), any()) } returns
-                CreatedSessionDTO("session-token", Instant.now().plusSeconds(60))
-        }
-        val sessionCookieService = mockk<SessionCookieService>()
-        every { sessionCookieService.createSessionCookie(any(), any()) } returns
-            ResponseCookie.from("session", "session-token").build()
-
         ApplicationContextRunner()
             .withUserConfiguration(MetricsConfiguration::class.java, ProxyConfiguration::class.java)
             .withPropertyValues("klibs.auth.hub.enabled=true")
             .withBean(SimpleMeterRegistry::class.java, { registry })
             .withBean(HubAuthenticationController::class.java, {
-                HubAuthenticationController(
-                    mockk(), mockk(), loginCookieService, mockk(), hubLoginService, sessionCookieService,
-                )
+                controller(loginCookieService, status == 504)
             })
             .run { context ->
                 assertNull(context.startupFailure)
@@ -81,6 +71,29 @@ class HubAuthenticationMetricsTest {
                 assertEquals(1, timer.count())
                 assertEquals(25.0, timer.totalTime(TimeUnit.MILLISECONDS))
             }
+    }
+
+    private fun controller(loginCookieService: LoginCookieService, hubTimeout: Boolean): HubAuthenticationController {
+        val hubAuthenticationService = mockk<HubAuthenticationService>()
+        if (hubTimeout) {
+            every { hubAuthenticationService.authenticate(any(), any()) } throws
+                HubAuthenticationException(HubAuthenticationFailure.TIMEOUT)
+        } else {
+            every { hubAuthenticationService.authenticate(any(), any()) } returns "hub-user"
+        }
+        val user = UserEntity(externalUserIdHash = "user-hash")
+        val userService = mockk<UserService>()
+        every { userService.findOrCreate(ExternalUserIdentity("hub-user")) } returns user
+        val userSessionService = mockk<UserSessionService>()
+        every { userSessionService.createSession(user) } returns
+            CreatedSessionDTO("session-token", Instant.now().plusSeconds(60))
+        val sessionCookieService = mockk<SessionCookieService>()
+        every { sessionCookieService.createSessionCookie(any(), any()) } returns
+            ResponseCookie.from("session", "session-token").build()
+        return HubAuthenticationController(
+            hubAuthenticationService, mockk(), loginCookieService, mockk(),
+            userService, userSessionService, sessionCookieService,
+        )
     }
 
     @Configuration(proxyBeanMethods = false)
