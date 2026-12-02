@@ -1,5 +1,6 @@
-package io.klibs.app.indexing
+package io.klibs.app.listeners
 
+import io.klibs.app.dto.AndroidxProjectCreatedEvent
 import io.klibs.core.project.ANDROIDX_PREFIX
 import io.klibs.core.readme.service.AndroidxReadmesUpdatingService
 import org.slf4j.LoggerFactory
@@ -13,7 +14,7 @@ class AndroidxReadmeSyncListener(
     private val androidxReadmesUpdatingService: AndroidxReadmesUpdatingService,
 ) {
 
-    @Async
+    @Async("androidxReadmeTaskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onAndroidxProjectCreated(event: AndroidxProjectCreatedEvent) {
         runCatching { androidxReadmesUpdatingService.syncReadme(event.project) }

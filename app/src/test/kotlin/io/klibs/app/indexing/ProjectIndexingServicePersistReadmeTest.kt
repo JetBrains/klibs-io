@@ -1,5 +1,6 @@
 package io.klibs.app.indexing
 
+import io.klibs.app.dto.AndroidxProjectCreatedEvent
 import io.klibs.app.service.TagsGenerationService
 import io.klibs.app.util.BackoffProvider
 import io.klibs.core.owner.ScmOwnerRepository

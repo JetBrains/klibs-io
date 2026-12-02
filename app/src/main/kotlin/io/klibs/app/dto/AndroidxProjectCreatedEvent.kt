@@ -1,4 +1,4 @@
-package io.klibs.app.indexing
+package io.klibs.app.dto
 
 import io.klibs.core.readme.dto.AndroidxProjectDTO
 

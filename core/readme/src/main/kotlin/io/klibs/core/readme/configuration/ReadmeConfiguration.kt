@@ -1,5 +1,6 @@
-package io.klibs.core.readme
+package io.klibs.core.readme.configuration
 
+import io.klibs.core.readme.ReadmeConfigurationProperties
 import okhttp3.OkHttpClient
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean

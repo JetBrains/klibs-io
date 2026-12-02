@@ -145,7 +145,7 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
     @Test
     @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects.sql"])
     fun `syncReadmes updates projects whose stored readme is missing`() {
-        val paging = findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
+        val project = findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
         every { androidxReadmeFetcher.getReadme("paging") } returns Content(README)
         every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
         every { s3ReadmeService.readReadmeRaw(DEFAULT_DESCRIPTION_PROJECT_ID, null) } returns null
@@ -153,7 +153,7 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
         uut.syncReadmes()
 
         assertEquals(
-            paging.copy(description = null, minimizedReadme = MINIMIZED_README),
+            project.copy(description = null, minimizedReadme = MINIMIZED_README),
             findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
         )
         verify(exactly = 1) {
@@ -169,14 +169,14 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
     @Test
     @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects.sql"])
     fun `syncReadmes updates projects whose stored readme is outdated`() {
-        val compose = findProject(CUSTOM_DESCRIPTION_PROJECT_ID)
+        val project = findProject(CUSTOM_DESCRIPTION_PROJECT_ID)
         every { androidxReadmeFetcher.getReadme("compose") } returns Content(README)
         every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
         every { s3ReadmeService.readReadmeRaw(CUSTOM_DESCRIPTION_PROJECT_ID, null) } returns "# Outdated"
 
         uut.syncReadmes()
 
-        assertEquals(compose.copy(minimizedReadme = MINIMIZED_README), findProject(CUSTOM_DESCRIPTION_PROJECT_ID))
+        assertEquals(project.copy(minimizedReadme = MINIMIZED_README), findProject(CUSTOM_DESCRIPTION_PROJECT_ID))
         verify(exactly = 1) {
             s3ReadmeService.writeReadmeFiles(
                 CUSTOM_DESCRIPTION_PROJECT_ID,
@@ -190,8 +190,8 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
     @Test
     @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects.sql"])
     fun `syncReadmes skips projects whose stored readme is up to date`() {
-        val compose = findProject(CUSTOM_DESCRIPTION_PROJECT_ID)
-        val paging = findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
+        val currentProject = findProject(CUSTOM_DESCRIPTION_PROJECT_ID)
+        val staleProject = findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
         every { androidxReadmeFetcher.getReadme(any()) } returns Content(README)
         every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
         every { s3ReadmeService.readReadmeRaw(CUSTOM_DESCRIPTION_PROJECT_ID, null) } returns README
@@ -199,9 +199,9 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
 
         uut.syncReadmes()
 
-        assertEquals(compose, findProject(CUSTOM_DESCRIPTION_PROJECT_ID))
+        assertEquals(currentProject, findProject(CUSTOM_DESCRIPTION_PROJECT_ID))
         assertEquals(
-            paging.copy(description = null, minimizedReadme = MINIMIZED_README),
+            staleProject.copy(description = null, minimizedReadme = MINIMIZED_README),
             findProject(DEFAULT_DESCRIPTION_PROJECT_ID)
         )
         verify(exactly = 1) { s3ReadmeService.readReadmeRaw(CUSTOM_DESCRIPTION_PROJECT_ID, null) }
@@ -215,7 +215,7 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
     @Test
     @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects.sql"])
     fun `syncReadmes skips androidx umbrella project`() {
-        val umbrella = findProject(UMBRELLA_PROJECT_ID)
+        val project = findProject(UMBRELLA_PROJECT_ID)
         every { androidxReadmeFetcher.getReadme(any()) } returns Content(README)
         every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
         every { s3ReadmeService.readReadmeRaw(any(), null) } returns null
@@ -225,13 +225,13 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
         verify(exactly = 1) { androidxReadmeFetcher.getReadme("paging") }
         verify(exactly = 1) { androidxReadmeFetcher.getReadme("compose") }
         confirmVerified(androidxReadmeFetcher)
-        assertEquals(umbrella, findProject(UMBRELLA_PROJECT_ID))
+        assertEquals(project, findProject(UMBRELLA_PROJECT_ID))
     }
 
     @Test
     @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects.sql"])
     fun `syncReadmes skips projects of other owners`() {
-        val foreign = findProject(FOREIGN_ID)
+        val project = findProject(FOREIGN_ID)
         every { androidxReadmeFetcher.getReadme(any()) } returns Content(README)
         every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
         every { s3ReadmeService.readReadmeRaw(any(), null) } returns null
@@ -241,7 +241,7 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
         verify(exactly = 1) { androidxReadmeFetcher.getReadme("paging") }
         verify(exactly = 1) { androidxReadmeFetcher.getReadme("compose") }
         confirmVerified(androidxReadmeFetcher)
-        assertEquals(foreign, findProject(FOREIGN_ID))
+        assertEquals(project, findProject(FOREIGN_ID))
     }
 
     @Test

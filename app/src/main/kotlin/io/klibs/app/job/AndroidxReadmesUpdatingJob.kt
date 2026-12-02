@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit
 class AndroidxReadmesUpdatingJob(
     private val androidxReadmesUpdatingService: AndroidxReadmesUpdatingService
 ) {
-    @Scheduled(initialDelay = 0, fixedRate = 7, timeUnit = TimeUnit.DAYS)
-    @SchedulerLock(name = "updateAndroidxReadmesLock", lockAtMostFor = "1d")
+    @Scheduled(initialDelay = 0, fixedRate = 12, timeUnit = TimeUnit.HOURS)
+    @SchedulerLock(name = "updateAndroidxReadmesLock", lockAtMostFor = "12h")
     fun updateAndroidxReadmes() {
         LockAssert.assertLocked()
         androidxReadmesUpdatingService.syncReadmes()

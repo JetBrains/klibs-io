@@ -1,7 +1,8 @@
-package io.klibs.app.indexing
+package io.klibs.app.listeners
 
 import BaseUnitWithDbLayerTest
 import com.ninjasquad.springmockk.MockkBean
+import io.klibs.app.indexing.ProjectIndexingService
 import io.klibs.core.project.ANDROIDX_DEFAULT_DESCRIPTION
 import io.klibs.core.project.ProjectEntity
 import io.klibs.core.project.repository.ProjectRepository
