@@ -8,7 +8,7 @@ build:
   artifacts:
     - image: registry.jetbrains.team/p/klibs-io/containers/klibs-test
       custom:
-        buildCommand: ./kotlin do jib
+        buildCommand: KOTLIN_DEFAULT_MAVEN_CENTRAL_URL=https://cache-redirector.jetbrains.com/repo1.maven.org/maven2 ./kotlin do jib
   local:
     useDockerCLI: false
     useBuildkit: true
