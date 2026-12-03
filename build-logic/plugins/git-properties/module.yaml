@@ -1,5 +1,9 @@
 product: jvm/amper-plugin
 
+repositories:
+  - id: mavenCentral
+    url: https://cache-redirector.jetbrains.com/repo1.maven.org/maven2
+
 dependencies:
   - org.eclipse.jgit:org.eclipse.jgit:7.5.0.202512021534-r
   - org.slf4j:slf4j-simple:2.0.17

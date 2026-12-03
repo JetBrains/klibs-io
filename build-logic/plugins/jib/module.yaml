@@ -1,5 +1,9 @@
 product: jvm/amper-plugin
 
+repositories:
+  - id: mavenCentral
+    url: https://cache-redirector.jetbrains.com/repo1.maven.org/maven2
+
 pluginInfo:
   settingsClass: org.kotlintoolchain.plugin.jib.JibSettings
 
