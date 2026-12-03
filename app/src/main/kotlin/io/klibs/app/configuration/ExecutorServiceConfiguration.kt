@@ -4,14 +4,17 @@ import io.klibs.app.configuration.properties.IndexingConfigurationProperties
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.EnableAsync
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 
 @Configuration
+@EnableAsync
 @EnableConfigurationProperties
 class ExecutorServiceConfiguration() {
 
@@ -27,4 +30,14 @@ class ExecutorServiceConfiguration() {
             Executors.newScheduledThreadPool(threadCount)
         }
     }
+
+    @Bean(defaultCandidate = false)
+    @Qualifier("androidxReadmeTaskExecutor")
+    fun androidxReadmeTaskExecutor(): ThreadPoolTaskExecutor =
+        ThreadPoolTaskExecutor().apply {
+            corePoolSize = 1
+            maxPoolSize = 4
+            queueCapacity = 20
+            setThreadNamePrefix("androidx-readme-")
+        }
 }
