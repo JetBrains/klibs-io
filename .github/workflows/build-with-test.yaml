@@ -16,6 +16,9 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    env:
+      KOTLIN_DEFAULT_MAVEN_CENTRAL_URL: https://cache-redirector.jetbrains.com/repo1.maven.org/maven2
+
     steps:
       - uses: actions/checkout@v5
       - name: Set up JDK 21
