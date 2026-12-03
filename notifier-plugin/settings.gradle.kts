@@ -1,13 +1,17 @@
 pluginManagement {
     repositories {
-        mavenCentral()
+        maven {
+            url = uri("https://cache-redirector.jetbrains.com/repo1.maven.org/maven2")
+        }
         gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
-        mavenCentral()
+        maven {
+            url = uri("https://cache-redirector.jetbrains.com/repo1.maven.org/maven2")
+        }
         gradlePluginPortal()
     }
 }
