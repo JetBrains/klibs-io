@@ -1,6 +1,7 @@
 import {
     CategoryWithProjects,
     CompareProjectResponse,
+    CurrentUser,
     OwnerAuthor,
     OwnerOrganization,
     PackageDetails,
@@ -376,3 +377,9 @@ export const comparedProjects = (): CompareProjectResponse[] => [
         kotlinVersion: null,
     }),
 ];
+
+export const currentUser = (overrides: Partial<CurrentUser> = {}): CurrentUser => ({
+    userId: '7b0c4f5e-1f9a-4d3c-9a57-0f3e2b1c8d4a',
+    displayName: 'Jane Doe',
+    ...overrides,
+});

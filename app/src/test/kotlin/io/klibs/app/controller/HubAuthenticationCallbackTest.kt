@@ -75,15 +75,37 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
         assertEquals("Lax", cookie.getAttribute("SameSite"))
         assertTrue(cookie.maxAge > 0)
         assertEquals("/", cookie.path)
-        assertEquals(2, response.getHeaders(HttpHeaders.SET_COOKIE).size)
+        val profileCookie = assertNotNull(response.getCookie("test_session_profile"))
+        assertTrue(profileCookie.isHttpOnly)
+        assertTrue(profileCookie.secure)
+        assertEquals("Lax", profileCookie.getAttribute("SameSite"))
+        assertEquals("/", profileCookie.path)
+        assertEquals(3, response.getHeaders(HttpHeaders.SET_COOKIE).size)
         val user = userRepository.findAll().single()
         assertEquals(hashingService.hashExternalIdentity(ExternalUserIdentity("hub-user-42")), user.externalUserIdHash)
         val session = sessionRepository.findAll().single()
         assertEquals(hashingService.hashSessionToken(cookie.value), session.tokenHash)
         assertFalse(cookie.value.contains("hub-access-token"))
-        uut.get("/auth/current-user") { cookie(cookie) }.andExpect {
+        uut.get("/auth/current-user") { cookie(cookie, profileCookie) }.andExpect {
             status { isOk() }
             jsonPath("$.userId") { value(user.id.toString()) }
+            jsonPath("$.displayName") { value("Jane Doe") }
+        }
+    }
+
+    @Test
+    fun `a Hub user without a name signs in and clears a previous user's name`() {
+        server.userInfoResponse = 200 to """{"sub":"hub-user-42"}"""
+
+        val response = callback(startLogin())
+
+        assertEquals(302, response.status)
+        val cookie = assertNotNull(response.getCookie("test_session"))
+        val profileCookie = assertNotNull(response.getCookie("test_session_profile"))
+        assertEquals(0, profileCookie.maxAge)
+        uut.get("/auth/current-user") { cookie(cookie) }.andExpect {
+            status { isOk() }
+            jsonPath("$.displayName") { value(null) }
         }
     }
 

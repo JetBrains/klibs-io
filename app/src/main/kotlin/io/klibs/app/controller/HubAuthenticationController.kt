@@ -3,6 +3,7 @@ package io.klibs.app.controller
 import io.klibs.app.configuration.HUB_CALLBACK_PATH
 import io.klibs.app.configuration.HUB_SIGN_IN_PATH
 import io.klibs.app.service.LoginCookieService
+import io.klibs.app.service.ProfileCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginResult
@@ -41,6 +42,7 @@ class HubAuthenticationController(
     private val loginAttemptService: OAuthLoginAttemptService,
     private val loginCookieService: LoginCookieService,
     private val pkceService: PkceService,
+    private val profileCookieService: ProfileCookieService,
     private val userService: UserService,
     private val userSessionService: UserSessionService,
     private val sessionCookieService: SessionCookieService,
@@ -106,14 +108,16 @@ class HubAuthenticationController(
         response: HttpServletResponse,
         code: String,
     ): ResponseEntity<Void> {
-        val identity = try {
-            ExternalUserIdentity(hubAuthenticationService.authenticate(code, attempt.codeVerifier))
+        val hubUser = try {
+            hubAuthenticationService.authenticate(code, attempt.codeVerifier)
         } catch (exception: HubAuthenticationException) {
             return redirect(attempt.redirectUrl, OAuthLoginError.FAILED)
         }
-        val user = userService.findOrCreate(identity)
+        val user = userService.findOrCreate(ExternalUserIdentity(hubUser.id))
         val session = userSessionService.createSession(user)
         setSessionCookie(response, session)
+        val profileCookie = profileCookieService.createProfileCookie(user.id, hubUser.displayName)
+        response.addHeader(HttpHeaders.SET_COOKIE, profileCookie.toString())
         return redirect(attempt.redirectUrl)
     }
 

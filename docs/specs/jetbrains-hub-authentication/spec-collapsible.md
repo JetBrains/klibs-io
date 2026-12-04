@@ -288,7 +288,8 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   - **FR-009:** After applicable CORS/Origin checks pass, `/auth/current-user` MUST return `401` with an empty body when there
     is no valid klibs session.
-  - **FR-010:** `/auth/current-user` MUST return `200` with only the local `userId` when there is a valid klibs session.
+  - **FR-010:** `/auth/current-user` MUST return `200` with the local `userId` and a nullable `displayName` when there is a
+    valid klibs session. `displayName` comes only from a profile cookie signed for that `userId` (section 9.6).
   - **FR-011:** After the CSRF gate, a user-only endpoint MUST return `401` when no valid klibs session is available.
 
   On `/auth/current-user` and user-only endpoints, a cookie for a missing or expired session MUST NOT authenticate and MUST
@@ -387,7 +388,9 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
   <br>
 
   - Hub access tokens, raw Hub user ids, and raw local session tokens must not be persisted in the klibs DB.
-  - Hub profile and email data must not be persisted by this feature: login reads only the Hub user id.
+  - Hub profile and email data must not be persisted in the klibs DB. Login reads the Hub user id and, for display only,
+    the Hub `name` (fallback `preferred_username`); email is never read. The name lives only in the browser's profile
+    cookie (section 9.6) and must not be logged.
   - A DB leak alone must not let an attacker log in or identify the real Hub user.
 
   </details>
@@ -755,6 +758,22 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
   - **Does not contain:** Hub access token or raw Hub user id.
   - **Lifecycle:** created after successful login; cleared on trusted sign-out or when `/auth/current-user` or a user-only
     request finds the matching DB session missing/expired; refreshed together with the server-side idle expiry.
+
+  </details>
+
+- <details>
+  <summary><strong>9.6 Profile cookie — Hub display name without DB storage</strong></summary>
+
+  <br>
+
+  - **Purpose:** let `/auth/current-user` return a display name while the DB stays free of Hub profile data.
+  - **Name:** session cookie name + `_profile`; same `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` attributes.
+  - **Contains:** Base64url display name (at most 100 code points) and
+    `HMAC(sharedHmacSecret, "user-profile:" + userId + ":" + encodedName)`.
+  - **Binding:** the signature covers the local `userId`, so the cookie is ignored next to another user's session; a
+    missing, malformed, or forged cookie yields `displayName = null`, never an error.
+  - **Lifecycle:** set on every successful callback (a deletion cookie when Hub returns no name); `Max-Age` = absolute
+    session TTL; deleted on sign-out. The name refreshes only on the next sign-in.
 
   </details>
 

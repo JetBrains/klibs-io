@@ -2,6 +2,7 @@ package io.klibs.app.controller
 
 import io.klibs.app.configuration.MetricsConfiguration
 import io.klibs.app.service.LoginCookieService
+import io.klibs.app.service.ProfileCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginResult
@@ -9,6 +10,7 @@ import io.klibs.core.user.entity.UserEntity
 import io.klibs.core.user.model.ExternalUserIdentity
 import io.klibs.core.user.service.UserService
 import io.klibs.core.user.service.UserSessionService
+import io.klibs.integration.hub.dto.HubUserDTO
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
@@ -79,7 +81,7 @@ class HubAuthenticationMetricsTest {
             every { hubAuthenticationService.authenticate(any(), any()) } throws
                 HubAuthenticationException(HubAuthenticationFailure.TIMEOUT)
         } else {
-            every { hubAuthenticationService.authenticate(any(), any()) } returns "hub-user"
+            every { hubAuthenticationService.authenticate(any(), any()) } returns HubUserDTO("hub-user", null)
         }
         val user = UserEntity(externalUserIdHash = "user-hash")
         val userService = mockk<UserService>()
@@ -90,8 +92,11 @@ class HubAuthenticationMetricsTest {
         val sessionCookieService = mockk<SessionCookieService>()
         every { sessionCookieService.createSessionCookie(any(), any()) } returns
             ResponseCookie.from("session", "session-token").build()
+        val profileCookieService = mockk<ProfileCookieService>()
+        every { profileCookieService.createProfileCookie(any(), any()) } returns
+            ResponseCookie.from("profile", "").build()
         return HubAuthenticationController(
-            hubAuthenticationService, mockk(), loginCookieService, mockk(),
+            hubAuthenticationService, mockk(), loginCookieService, mockk(), profileCookieService,
             userService, userSessionService, sessionCookieService,
         )
     }

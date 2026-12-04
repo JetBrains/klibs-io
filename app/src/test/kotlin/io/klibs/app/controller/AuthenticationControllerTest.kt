@@ -1,6 +1,7 @@
 package io.klibs.app.controller
 
 import BaseUnitWithDbLayerTest
+import io.klibs.app.service.ProfileCookieService
 import io.klibs.core.user.model.ExternalUserIdentity
 import io.klibs.core.user.service.UserService
 import io.klibs.core.user.service.UserSessionService
@@ -12,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.hamcrest.Matchers.containsString
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
+import org.springframework.http.ResponseCookie
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -43,6 +45,9 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
     @Autowired
     private lateinit var userSessionService: UserSessionService
 
+    @Autowired
+    private lateinit var profileCookieService: ProfileCookieService
+
     @Test
     fun `current-user rejects an anonymous request without caching it`() {
         mockMvc.get("/auth/current-user")
@@ -70,6 +75,64 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             header { doesNotExist(HttpHeaders.SET_COOKIE) }
             jsonPath("$.authenticated") { doesNotExist() }
             jsonPath("$.userId") { value(user.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `current-user returns the display name signed for the same user`() {
+        val user = userService.findOrCreate(IDENTITY)
+        val session = userSessionService.createSession(user)
+        val profileCookie = profileCookie(profileCookieService.createProfileCookie(user.id, "Jane Doe 👩‍💻"))
+
+        mockMvc.get("/auth/current-user") {
+            cookie(Cookie(SESSION_COOKIE_NAME, session.token), profileCookie)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.userId") { value(user.id.toString()) }
+            jsonPath("$.displayName") { value("Jane Doe 👩‍💻") }
+        }
+    }
+
+    @Test
+    fun `current-user ignores a display name signed for another user`() {
+        val user = userService.findOrCreate(IDENTITY)
+        val session = userSessionService.createSession(user)
+        val otherUser = userService.findOrCreate(OTHER_IDENTITY)
+        val otherProfileCookie = profileCookie(profileCookieService.createProfileCookie(otherUser.id, "Mallory"))
+
+        mockMvc.get("/auth/current-user") {
+            cookie(Cookie(SESSION_COOKIE_NAME, session.token), otherProfileCookie)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.displayName") { value(null) }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["", "no-separator", "TWFsbG9yeQ.", ".signature", "TWFsbG9yeQ.forged-signature"])
+    fun `current-user ignores a malformed or forged profile cookie`(value: String) {
+        val user = userService.findOrCreate(IDENTITY)
+        val session = userSessionService.createSession(user)
+
+        mockMvc.get("/auth/current-user") {
+            cookie(Cookie(SESSION_COOKIE_NAME, session.token), Cookie(PROFILE_COOKIE_NAME, value))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.displayName") { value(null) }
+        }
+    }
+
+    @Test
+    fun `a long display name is shortened without splitting a character`() {
+        val user = userService.findOrCreate(IDENTITY)
+        val session = userSessionService.createSession(user)
+        val profileCookie = profileCookie(profileCookieService.createProfileCookie(user.id, "😀".repeat(150)))
+
+        mockMvc.get("/auth/current-user") {
+            cookie(Cookie(SESSION_COOKIE_NAME, session.token), profileCookie)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.displayName") { value("😀".repeat(100)) }
         }
     }
 
@@ -119,6 +182,9 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             header { exists(HttpHeaders.SET_COOKIE) }
         }.andReturn().response
 
+        val profileDeletion = response.getHeaders(HttpHeaders.SET_COOKIE)
+            .single { it.startsWith("$PROFILE_COOKIE_NAME=") }
+        assertTrue(profileDeletion.contains("Max-Age=0"))
         val setCookie = response.getHeader(HttpHeaders.SET_COOKIE)
         assertNotNull(setCookie)
         assertTrue(setCookie.startsWith("$SESSION_COOKIE_NAME="))
@@ -218,6 +284,8 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
         assertNull(result.request.getSession(false))
     }
 
+    private fun profileCookie(cookie: ResponseCookie) = Cookie(cookie.name, cookie.value)
+
     private companion object {
         val IDENTITY = ExternalUserIdentity("hub-user-42")
         val OTHER_IDENTITY = ExternalUserIdentity("another-hub-user")
@@ -226,4 +294,5 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
 
 private const val TRUSTED_ORIGIN = "https://frontend.example"
 private const val SESSION_COOKIE_NAME = "test_session"
+private const val PROFILE_COOKIE_NAME = "${SESSION_COOKIE_NAME}_profile"
 private const val ENCODED_HMAC_SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="

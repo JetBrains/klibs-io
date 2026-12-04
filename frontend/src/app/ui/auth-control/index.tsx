@@ -44,12 +44,17 @@ function consumeSignInError(): string | null {
 export default function AuthControl({className}: { className?: string }) {
     const pathname = usePathname();
     const [status, setStatus] = useState<AuthStatus>('loading');
+    const [displayName, setDisplayName] = useState<string | null>(null);
     const [toast, setToast] = useState<string | null>(null);
 
     useEffect(() => {
         let active = true;
         getCurrentUser()
-            .then(user => active && setStatus(user ? 'signed-in' : 'signed-out'))
+            .then(user => {
+                if (!active) return;
+                setDisplayName(user?.displayName ?? null);
+                setStatus(user ? 'signed-in' : 'signed-out');
+            })
             .catch(() => active && setStatus('unavailable'));
         return () => {
             active = false;
@@ -92,6 +97,10 @@ export default function AuthControl({className}: { className?: string }) {
                     <EnterIcon className={styles.icon}/>
                     Sign in
                 </a>
+            }
+
+            {status === 'signed-in' && displayName &&
+                <span title={displayName} className={cn(textCn('rs-text-2'), styles.name)}>{displayName}</span>
             }
 
             {status === 'signed-in' &&

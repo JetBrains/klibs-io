@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getCurrentUser, signOut } from '@/app/api';
+import { currentUser } from '@/test/fixtures';
 
 import AuthControl from './index';
 
@@ -30,16 +31,32 @@ describe('AuthControl', () => {
     });
 
     test('signs out a signed-in user', async () => {
-        vi.mocked(getCurrentUser).mockResolvedValue({ userId: '7b0c4f5e-1f9a-4d3c-9a57-0f3e2b1c8d4a' });
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         render(<AuthControl/>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
         expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+        expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument();
+    });
+
+    test('shows the display name of a signed-in user', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser({ displayName: 'Jane Doe' }));
+        render(<AuthControl/>);
+
+        expect(await screen.findByText('Jane Doe')).toBeInTheDocument();
+    });
+
+    test('signs in a user without a display name', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser({ displayName: null }));
+        render(<AuthControl/>);
+
+        expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+        expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument();
     });
 
     test('keeps the user signed in when sign-out fails', async () => {
-        vi.mocked(getCurrentUser).mockResolvedValue({ userId: '7b0c4f5e-1f9a-4d3c-9a57-0f3e2b1c8d4a' });
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(signOut).mockResolvedValue(false);
         render(<AuthControl/>);
 

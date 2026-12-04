@@ -9,4 +9,11 @@ data class CurrentUserResponse(
         example = "11111111-1111-1111-1111-111111111111",
     )
     val userId: UUID,
+
+    @field:Schema(
+        description = "Hub display name from the last sign-in in this browser; null when Hub didn't provide one",
+        example = "Jane Doe",
+        nullable = true,
+    )
+    val displayName: String?,
 )

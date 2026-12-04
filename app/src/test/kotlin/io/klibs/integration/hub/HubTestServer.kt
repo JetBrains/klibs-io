@@ -20,7 +20,7 @@ class HubTestServer : AutoCloseable {
     val requests = LinkedBlockingQueue<HubRequestDto>()
 
     @Volatile var tokenResponse = 200 to """{"access_token":"hub-access-token","token_type":"Bearer"}"""
-    @Volatile var userInfoResponse = 200 to """{"sub":"hub-user-42"}"""
+    @Volatile var userInfoResponse = 200 to """{"sub":"hub-user-42","name":"Jane Doe"}"""
     @Volatile var tokenBodyGate: CountDownLatch? = null
     @Volatile var userInfoBodyGate: CountDownLatch? = null
 
@@ -30,7 +30,7 @@ class HubTestServer : AutoCloseable {
         tokenBodyGate = null
         userInfoBodyGate = null
         tokenResponse = 200 to """{"access_token":"hub-access-token","token_type":"Bearer"}"""
-        userInfoResponse = 200 to """{"sub":"hub-user-42"}"""
+        userInfoResponse = 200 to """{"sub":"hub-user-42","name":"Jane Doe"}"""
         requests.clear()
     }
 

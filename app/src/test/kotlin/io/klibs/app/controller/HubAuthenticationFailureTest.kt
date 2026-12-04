@@ -2,6 +2,7 @@ package io.klibs.app.controller
 
 import io.klibs.app.configuration.properties.UserAuthenticationProperties
 import io.klibs.app.service.LoginCookieService
+import io.klibs.app.service.ProfileCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.dto.CreatedSessionDTO
 import io.klibs.core.user.dto.OAuthLoginAttemptDto
@@ -15,6 +16,7 @@ import io.klibs.core.user.service.OAuthLoginSettings
 import io.klibs.core.user.service.PkceService
 import io.klibs.core.user.service.UserService
 import io.klibs.core.user.service.UserSessionService
+import io.klibs.integration.hub.dto.HubUserDTO
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
@@ -60,12 +62,13 @@ class HubAuthenticationFailureTest {
     )
     private val sessionCookieService = SessionCookieService(properties)
     private val cookieService = LoginCookieService(properties, settings, attemptService, sessionCookieService)
+    private val profileCookieService = ProfileCookieService(properties, hashingService, sessionCookieService)
     private val hubAuthenticationService = mockk<HubAuthenticationService>()
     private val userService = mockk<UserService>()
     private val userSessionService = mockk<UserSessionService>()
     private val uut = MockMvcBuilders.standaloneSetup(
         HubAuthenticationController(
-            hubAuthenticationService, attemptService, cookieService, pkceService,
+            hubAuthenticationService, attemptService, cookieService, pkceService, profileCookieService,
             userService, userSessionService, sessionCookieService,
         ),
     ).build()
@@ -127,7 +130,7 @@ class HubAuthenticationFailureTest {
 
         assertFailure(response, "https://frontend.example/first?signInError=expired", consumed = false)
         val user = UserEntity(externalUserIdHash = "user-hash")
-        every { hubAuthenticationService.authenticate("authorization-code", second.codeVerifier) } returns "hub-user"
+        every { hubAuthenticationService.authenticate("authorization-code", second.codeVerifier) } returns HubUserDTO("hub-user", null)
         every { userService.findOrCreate(ExternalUserIdentity("hub-user")) } returns user
         every { userSessionService.createSession(user) } returns
             CreatedSessionDTO("new-session-token", Instant.now().plus(properties.session.idleTtl))

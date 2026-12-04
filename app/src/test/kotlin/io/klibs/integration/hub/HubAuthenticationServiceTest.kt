@@ -2,6 +2,7 @@ package io.klibs.integration.hub
 
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties
+import io.klibs.integration.hub.dto.HubUserDTO
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
@@ -35,7 +36,7 @@ class HubAuthenticationServiceTest {
     fun `exchanges the code as a public client with PKCE then obtains the Hub subject`() {
         val uut = service()
 
-        assertEquals("hub-user-42", uut.authenticate("code+with&symbols", VERIFIER))
+        assertEquals(HubUserDTO("hub-user-42", "Jane Doe"), uut.authenticate("code+with&symbols", VERIFIER))
 
         val tokenRequest = assertNotNull(server.requests.poll())
         assertEquals("POST", tokenRequest.method)
@@ -144,6 +145,29 @@ class HubAuthenticationServiceTest {
         val exception = assertFailsWith<HubAuthenticationException> { uut.authenticate("code", VERIFIER) }
 
         assertEquals(HubAuthenticationFailure.MALFORMED_RESPONSE, exception.failure)
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "{\"sub\":\"hub-user-42\",\"name\":\"  Jane Doe \",\"preferred_username\":\"jane\"}|Jane Doe",
+            "{\"sub\":\"hub-user-42\",\"name\":\" \",\"preferred_username\":\"jane\"}|jane",
+            "{\"sub\":\"hub-user-42\",\"name\":42,\"preferred_username\":\"jane\"}|jane",
+            "{\"sub\":\"hub-user-42\",\"name\":{\"first\":\"Jane\"}}|",
+            "{\"sub\":\"hub-user-42\"}|",
+        ],
+    )
+    fun `reads an optional display name without failing the login`(case: String) {
+        val (body, expectedName) = case.split('|')
+        server.userInfoResponse = 200 to body
+        val uut = service()
+
+        assertEquals(HubUserDTO("hub-user-42", expectedName.ifEmpty { null }), uut.authenticate("code", VERIFIER))
+    }
+
+    @Test
+    fun `the Hub user never prints its id or name`() {
+        assertEquals("HubUserDTO(<redacted>)", HubUserDTO("hub-user-42", "Jane Doe").toString())
     }
 
     @ParameterizedTest

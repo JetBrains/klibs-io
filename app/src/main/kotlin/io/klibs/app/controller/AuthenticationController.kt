@@ -1,6 +1,7 @@
 package io.klibs.app.controller
 
 import io.klibs.app.api.CurrentUserResponse
+import io.klibs.app.service.ProfileCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
@@ -19,14 +20,17 @@ import java.util.UUID
 @RequestMapping("/auth")
 @ConditionalOnProperty(ENABLED_PROPERTY, havingValue = "true")
 class AuthenticationController(
+    private val profileCookieService: ProfileCookieService,
     private val sessionCookieService: SessionCookieService,
     private val userSessionService: UserSessionService,
 ) {
     @GetMapping("/current-user")
     fun currentUser(
         @AuthenticationPrincipal principalUserId: UUID,
+        request: HttpServletRequest,
     ): CurrentUserResponse = CurrentUserResponse(
         userId = principalUserId,
+        displayName = profileCookieService.readDisplayName(request, principalUserId),
     )
 
     @PostMapping("/sign-out")
@@ -37,9 +41,10 @@ class AuthenticationController(
 
         userSessionService.deleteSession(token)
         val deletionCookie = sessionCookieService.createSessionCookieForDeletion()
+        val profileDeletionCookie = profileCookieService.createProfileCookieForDeletion()
 
         return ResponseEntity.noContent()
-            .header(HttpHeaders.SET_COOKIE, deletionCookie.toString())
+            .header(HttpHeaders.SET_COOKIE, deletionCookie.toString(), profileDeletionCookie.toString())
             .build()
     }
 }

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
+import io.klibs.integration.hub.dto.HubUserDTO
 import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.micrometer.core.instrument.MeterRegistry
@@ -46,7 +47,7 @@ class HubAuthenticationService(
             .build()
             .toUri()
 
-    fun authenticate(code: String, codeVerifier: String): String {
+    fun authenticate(code: String, codeVerifier: String): HubUserDTO {
         try {
             val tokenResponse = execute(tokenRequest(code, codeVerifier), TOKEN_ENDPOINT, ::parseTokenResponse)
             val token = requiredText(tokenResponse, "access_token")
@@ -54,7 +55,11 @@ class HubAuthenticationService(
                 throw HubAuthenticationException(HubAuthenticationFailure.MALFORMED_RESPONSE)
             }
             val user = execute(userInfoRequest(token), USER_INFO_ENDPOINT, ::parseResponse)
-            return requiredText(user, "sub")
+            return HubUserDTO(
+                id = requiredText(user, "sub"),
+                // Display only: a missing or malformed name must not fail the login.
+                displayName = optionalText(user, "name") ?: optionalText(user, "preferred_username"),
+            )
         } catch (exception: Exception) {
             val failure = when (exception) {
                 is HubAuthenticationException -> exception.failure
@@ -131,6 +136,9 @@ class HubAuthenticationService(
     private fun requiredText(json: JsonNode, field: String): String =
         json[field]?.takeIf { it.isTextual }?.textValue()?.takeIf { it.isNotBlank() }
             ?: throw HubAuthenticationException(HubAuthenticationFailure.MALFORMED_RESPONSE)
+
+    private fun optionalText(json: JsonNode, field: String): String? =
+        json[field]?.takeIf { it.isTextual }?.textValue()?.trim()?.takeIf { it.isNotEmpty() }
 
     private companion object {
         val log = LoggerFactory.getLogger(HubAuthenticationService::class.java)

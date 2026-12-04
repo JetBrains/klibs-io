@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { expect, test, vi } from 'vitest';
 
 import { getCurrentUser } from '@/app/api';
+import { currentUser } from '@/test/fixtures';
 import { setNavigation } from '@/test/next-navigation';
 import Navbar from '@/app/ui/navbar';
 
@@ -29,11 +30,12 @@ test('navbar on the home page for a signed-out user', async () => {
 });
 
 test('navbar on an inner page for a signed-in user', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ userId: '7b0c4f5e-1f9a-4d3c-9a57-0f3e2b1c8d4a' });
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
     await page.viewport(1280, 720);
     await renderNavbar('/project/arrow-kt/arrow');
 
     await expect.element(page.getByText('Sign out')).toBeVisible();
+    await expect.element(page.getByText('Jane Doe')).toBeVisible();
 });
 
 test('navbar on a phone after a cancelled sign-in', async () => {

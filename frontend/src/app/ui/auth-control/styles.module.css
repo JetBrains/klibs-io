@@ -11,6 +11,21 @@
     cursor: pointer;
 }
 
+.name {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--rs-color-hard, #FFFFFF);
+}
+
+/* Phones keep only the sign-out control so the navbar doesn't overflow. */
+@media (max-width: 640px) {
+    .name {
+        display: none;
+    }
+}
+
 .icon {
     flex-shrink: 0;
 }

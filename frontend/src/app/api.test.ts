@@ -33,7 +33,7 @@ test('sends category filters in project search requests', async () => {
 });
 
 test.each([
-    [200, { userId: 'user-id' }],
+    [200, { userId: 'user-id', displayName: 'Jane Doe' }],
     [401, null],
 ])('reads the current user with the session cookie (status %i)', async (status, expected) => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
