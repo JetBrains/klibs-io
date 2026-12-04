@@ -1,0 +1,37 @@
+.control {
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.button {
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.icon {
+    flex-shrink: 0;
+}
+
+.toast {
+    --rs-theme-dark: 1;
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1002;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 8px 8px 8px 16px;
+
+    background: #27282C;
+    color: #FFFFFF;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}

@@ -27,7 +27,8 @@ import {KotlinEcosystemDropdown} from "@/app/ui/kotlin-ecosystem-dropdown/kotlin
 import {KotlinEcosystemMobileMenu} from "@/app/ui/kotlin-ecosystem-dropdown/kotlin-ecosystem-mobile-menu";
 
 import {trackEvent, GAEvent} from "@/app/analytics";
-import {HOME_RESET_EVENT} from "@/app/constants";
+import {AUTH_ENABLED, HOME_RESET_EVENT} from "@/app/constants";
+import AuthControl from "@/app/ui/auth-control";
 
 const ISSUES_LINK = "https://github.com/JetBrains/klibs-io-issue-management/issues/new/choose"
 
@@ -179,6 +180,8 @@ export default function Navbar() {
                                 data-testid="mobile-menu-button"
                             />
 
+                            {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
+
                             <KotlinEcosystemDropdown/>
                         </div>
                     }
@@ -247,6 +250,8 @@ export default function Navbar() {
                                     icon={<HamburgerIcon/>}
                                     mode={"clear"}
                                 />
+
+                                {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
 
                                 <KotlinEcosystemDropdown/>
                             </div>

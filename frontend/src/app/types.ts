@@ -424,3 +424,7 @@ export const kFormatter = (num: number) : string => {
 		return "" + num;
 	}
 }
+
+export interface CurrentUser {
+	userId: string;
+}

@@ -1,6 +1,7 @@
 import {
     CategoriesResponse,
     CompareProjectResponse,
+    CurrentUser,
     PackageDetails,
     PackageOverview,
     PackageSearchResults,
@@ -169,6 +170,31 @@ export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | 
     }
 
     return await res.json() as CategoriesResponse;
+};
+
+// Auth calls run in the browser only: the session cookie lives on the API host, so SSR fetches never carry it.
+export const getSignInUrl = (returnTo: string) =>
+    `${process.env.NEXT_PUBLIC_API_URL}/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
+
+// Returns null when signed out; throws when auth is unavailable (e.g. disabled on the backend).
+export const getCurrentUser = async (): Promise<CurrentUser | null> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/current-user`, {
+        credentials: 'include',
+        cache: 'no-store'
+    });
+    if (res.status === 401) return null;
+    if (!res.ok) throw new Error(`Current user request failed with ${res.status}`);
+
+    return await res.json() as CurrentUser;
+};
+
+export const signOut = async (): Promise<boolean> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/sign-out`, {
+        method: 'POST',
+        credentials: 'include'
+    });
+
+    return res.ok;
 };
 
 // Paging stays in the query string on both search endpoints; everything else moves to the body.

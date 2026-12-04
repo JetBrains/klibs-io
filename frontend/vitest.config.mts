@@ -69,7 +69,10 @@ export default defineConfig({
                 extends: true,
                 plugins: [uiverifyPlugin()],
                 // Next inlines public env at build time; browser tests have no `process`.
-                define: { 'process.env.NEXT_PUBLIC_API_URL': JSON.stringify('https://api.klibs.test') },
+                define: {
+                    'process.env.NEXT_PUBLIC_API_URL': JSON.stringify('https://api.klibs.test'),
+                    'process.env.NEXT_PUBLIC_AUTH_ENABLED': JSON.stringify('false'),
+                },
                 test: {
                     name: 'visual',
                     browser: {

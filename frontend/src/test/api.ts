@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { PackageSearchResults, ProjectSearchResults, TagsStats } from '@/app/types';
+import { CurrentUser, PackageSearchResults, ProjectSearchResults, TagsStats } from '@/app/types';
 
 import { tagsStats } from './fixtures';
 
@@ -8,3 +8,7 @@ import { tagsStats } from './fixtures';
 export const getTagsStats = vi.fn(async (): Promise<TagsStats> => tagsStats());
 export const searchProjects = vi.fn(async (): Promise<ProjectSearchResults[]> => []);
 export const searchPackages = vi.fn(async (): Promise<PackageSearchResults[]> => []);
+export const getSignInUrl = (returnTo: string) =>
+    `https://api.klibs.test/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
+export const getCurrentUser = vi.fn(async (): Promise<CurrentUser | null> => null);
+export const signOut = vi.fn(async (): Promise<boolean> => true);
