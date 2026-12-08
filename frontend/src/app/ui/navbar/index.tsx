@@ -32,7 +32,11 @@ import {HOME_RESET_EVENT} from "@/app/constants";
 const ISSUES_LINK = "https://github.com/JetBrains/klibs-io-issue-management/issues/new/choose"
 
 
-export default function Navbar() {
+interface NavbarProps {
+    projectsCount?: string;
+}
+
+export default function Navbar({ projectsCount }: NavbarProps) {
     const pathname = usePathname();
     const isIndex = pathname === '/';
 
@@ -192,6 +196,7 @@ export default function Navbar() {
                                     onEnter={onEnter}
                                     onChange={setSearchQuery}
                                     value={searchQuery}
+                                    projectsCount={projectsCount}
                                     className={cn("d-none d-md-flex mr-16", styles.searchWrapper)}
                                 />
                                 {/*Desktop Trigger*/}
