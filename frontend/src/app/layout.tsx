@@ -41,13 +41,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+    // Same cached fetch as generateMetadata and the index page, so this adds no extra request
+    const projectsCount = await getProjectsCount();
+
     // className="h-100"
     return (
         <html lang="en" data-bs-theme="light">
             <GoogleTagManager gtmId="GTM-5P98"/>
 
             <body className="d-flex flex-column min-vh-100">
-                <Navbar />
+                <Navbar projectsCount={projectsCount} />
                 <CompareProvider>{children}</CompareProvider>
             </body>
         </html>
