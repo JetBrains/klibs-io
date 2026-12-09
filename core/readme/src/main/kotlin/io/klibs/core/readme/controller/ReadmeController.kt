@@ -14,7 +14,7 @@ class ReadmeController(
     private val readmeService: ReadmeService
 ) {
 
-    // TODO: Remove `/project/{ownerLogin}/{projectName}/readme/markdown` path when frontend switches to the new one
+    // TODO KTL-5455 Remove `/project/{ownerLogin}/{projectName}/readme/markdown` path when frontend switches to the new one
     @Operation(summary = "Get a project's README in Markdown format")
     @GetMapping(
         path = [
@@ -41,7 +41,7 @@ class ReadmeController(
         return readmeService.getProjectReadmeMd(ownerLogin, projectName)
     }
 
-    // TODO: Remove `/project/{ownerLogin}/{projectName}/readme/html` path when frontend switches to the new one
+    // TODO KTL-5455 Remove `/project/{ownerLogin}/{projectName}/readme/html` path when frontend switches to the new one
     @Operation(summary = "Get a project's README in HTML format. Produced from Markdown via GitHub's API")
     @GetMapping(
         path = [
