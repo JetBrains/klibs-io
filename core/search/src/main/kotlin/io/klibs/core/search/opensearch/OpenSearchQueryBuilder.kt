@@ -192,7 +192,11 @@ object OpenSearchQueryBuilder {
     private fun createOrQueryWithinOneTargetGroup(targetGroup: TargetGroup, targets: Set<String>): Query? = when (targetGroup) {
         TargetGroup.JavaScript -> term(ProjectFields.PLATFORMS, "JS")
         TargetGroup.Wasm -> term(ProjectFields.PLATFORMS, "WASM")
-        TargetGroup.JVM, TargetGroup.AndroidJvm -> {
+        TargetGroup.JVM, TargetGroup.AndroidJvm -> if (targets.isEmpty()) {
+            // "Any JVM/Android version": match the platform itself, so targets stored without a version
+            // (e.g. androidx libraries from Google Maven) are not dropped.
+            term(ProjectFields.PLATFORMS, targetGroup.platform!!.name)
+        } else {
             val start = targets.mapNotNull { targetGroup.targets.indexOf(it).takeIf { i -> i >= 0 } }.minOrNull() ?: 0
             termsAny(ProjectFields.TARGETS, targetGroup.targets.drop(start).map { "${targetGroup.platform}_$it" })
         }
