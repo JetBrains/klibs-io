@@ -6,7 +6,8 @@ import io.klibs.core.pckg.model.TargetGroup
  * Builds a boolean SQL predicate for the target filters.
  *
  * Groups within the same map are combined with `OR`, separate maps in the list are combined with `AND`.
- * JS/Wasm are matched on `platforms_vector`, all other groups on `targets_vector`.
+ * JS/Wasm, and JVM/AndroidJvm with an empty set ("any version"), are matched on `platforms_vector`;
+ * all other groups on `targets_vector`.
  */
 internal fun formTargetCondition(targetFilters: List<Map<TargetGroup, Set<String>>>): String? {
     if (targetFilters.isEmpty()) return null
@@ -27,6 +28,10 @@ internal fun formTargetCondition(targetFilters: List<Map<TargetGroup, Set<String
 private fun createOrPredicateWithinOneTargetGroup(targetGroup: TargetGroup, targets: Set<String>): String? = when {
     targetGroup == TargetGroup.JavaScript -> "platforms_vector @@ 'JS'"
     targetGroup == TargetGroup.Wasm -> "platforms_vector @@ 'WASM'"
+    // "Any JVM/Android version": match the platform itself, so targets stored without a version
+    // (e.g. androidx libraries from Google Maven) are not dropped.
+    targetGroup in setOf(TargetGroup.JVM, TargetGroup.AndroidJvm) && targets.isEmpty() ->
+        "platforms_vector @@ '${targetGroup.platform}'"
     targetGroup in setOf(TargetGroup.JVM, TargetGroup.AndroidJvm) -> {
         // Compare targets by their order in the target list
         val targetIndices = targets.map { t ->
