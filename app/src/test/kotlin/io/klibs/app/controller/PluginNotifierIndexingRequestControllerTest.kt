@@ -9,6 +9,8 @@ import io.klibs.app.service.impl.PluginNotifierRequestService
 import io.mockk.every
 import io.mockk.verify
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.post
 
@@ -57,6 +59,48 @@ class PluginNotifierIndexingRequestControllerTest : SmokeTestBase() {
         }
 
         verify(exactly = 0) { pluginNotifierRequestService.processRequest(any()) }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["groupId", "artifactId", "version"])
+    fun `returns 400 when a coordinate field exceeds the maximum length`(field: String) {
+        val coordinates = mutableMapOf(
+            "groupId" to "org.example",
+            "artifactId" to "lib",
+            "version" to "1.0.0",
+        )
+        coordinates[field] = "a".repeat(256)
+        val payload = """
+            {"groupId": "${coordinates["groupId"]}", "artifactId": "${coordinates["artifactId"]}", "version": "${coordinates["version"]}"}
+        """.trimIndent()
+
+        mockMvc.post("/notify/artifacts") {
+            contentType = MediaType.APPLICATION_JSON
+            content = payload
+        }.andExpect {
+            status { isBadRequest() }
+        }
+
+        verify(exactly = 0) { pluginNotifierRequestService.processRequest(any()) }
+    }
+
+    @Test
+    fun `accepts coordinate fields at the maximum length`() {
+        val coordinate = "a".repeat(255)
+        val payload = """
+            {"groupId": "$coordinate", "artifactId": "$coordinate", "version": "$coordinate"}
+        """.trimIndent()
+
+        mockMvc.post("/notify/artifacts") {
+            contentType = MediaType.APPLICATION_JSON
+            content = payload
+        }.andExpect {
+            status { isOk() }
+        }
+
+        verify(exactly = 1) {
+            userIndexingRequestService.saveGAVRequest(coordinate, coordinate, coordinate)
+        }
     }
 
     @Test

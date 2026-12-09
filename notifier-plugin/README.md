@@ -173,6 +173,8 @@ With the Vanniktech plugin, the final Maven Central upload runs at the end of a 
 
 After receiving the notification from the plugin, klibs.io puts a corresponding indexing request in the queue. It's later fetched by the scheduled job that runs the checks against Maven Central and lists the library on klibs.io.
 
+Each coordinate field (`groupId`, `artifactId`, and `version`) can contain up to 255 characters. Longer fields are rejected with HTTP 400.
+
 If the processing of the indexing request fails (for example, because the library was not yet released to the public), the processing is retried three times according to the following schedule:
 1. After 4h
 2. After 12h
