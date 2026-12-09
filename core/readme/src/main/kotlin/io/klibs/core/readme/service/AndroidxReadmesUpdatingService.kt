@@ -26,18 +26,27 @@ class AndroidxReadmesUpdatingService(
     }
 
     fun syncReadmes() {
-        projectRepository.findByOwnerLogin(ANDROIDX_GITHUB_OWNER)
-            .filterNot { it.name == ANDROIDX_GITHUB_UMBRELLA_PROJECT }
-            .map { AndroidxProjectDTO(id = it.idNotNull, name = it.name, description = it.description) }
-            .forEach { project ->
-                runCatching {
-                    syncReadme(project) { markdown ->
-                        val projectInfo = ReadmeService.ProjectInfo(id = project.id)
-                        val oldContent = readmeService.readReadmeRaw(projectInfo)
-                        oldContent != markdown
-                    }
-                }.onFailure { logger.error("Failed to sync readme for $ANDROIDX_PREFIX${project.name}", it) }
-            }
+        var lastId = 0
+        do {
+            val projects = projectRepository.findByOwnerLogin(
+                ownerLogin = ANDROIDX_GITHUB_OWNER,
+                limit = BATCH_SIZE,
+                lastId = lastId,
+            )
+            projects
+                .filterNot { it.name == ANDROIDX_GITHUB_UMBRELLA_PROJECT }
+                .map { AndroidxProjectDTO(id = it.idNotNull, name = it.name, description = it.description) }
+                .forEach { project ->
+                    runCatching {
+                        syncReadme(project) { markdown ->
+                            val projectInfo = ReadmeService.ProjectInfo(id = project.id)
+                            val oldContent = readmeService.readReadmeRaw(projectInfo)
+                            oldContent != markdown
+                        }
+                    }.onFailure { logger.error("Failed to sync readme for $ANDROIDX_PREFIX${project.name}", it) }
+                }
+            lastId = projects.lastOrNull()?.id ?: lastId
+        } while (projects.size == BATCH_SIZE)
     }
 
     fun syncReadme(
@@ -75,13 +84,12 @@ class AndroidxReadmesUpdatingService(
             readme = content,
             projectName = "$ANDROIDX_PREFIX${project.name}",
         )
-        // The default description is a placeholder set in case of missing readme; once a real readme exists,
-        // it should be deleted so an accurate description can be generated.
-        val clearDefaultDescription = project.description == ANDROIDX_DEFAULT_DESCRIPTION
 
         transactionTemplate.executeWithoutResult {
             projectRepository.updateMinimizedReadme(project.id, readmeContent.minimized)
-            if (clearDefaultDescription) {
+            // The default description is a placeholder set in case of missing readme; once a real readme exists,
+            // it should be deleted so an accurate description can be generated.
+            if (project.description == ANDROIDX_DEFAULT_DESCRIPTION) {
                 projectRepository.updateDescription(project.id, null)
             }
             readmeService.writeReadmeFiles(
@@ -95,5 +103,6 @@ class AndroidxReadmesUpdatingService(
 
     private companion object {
         private val logger = LoggerFactory.getLogger(AndroidxReadmesUpdatingService::class.java)
+        private const val BATCH_SIZE = 20
     }
 }

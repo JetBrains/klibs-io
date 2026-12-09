@@ -258,6 +258,21 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
         verify(exactly = 1) { s3ReadmeService.writeReadmeFiles(any(), README, RENDERED_README, RENDERED_README) }
     }
 
+    @Test
+    @Sql(scripts = ["classpath:/sql/AndroidxReadmesUpdatingServiceTest/insert-androidx-projects-spanning-batches.sql"])
+    fun `syncReadmes syncs every androidx project when they span several batches`() {
+        every { androidxReadmeFetcher.getReadme(any()) } returns Content(README)
+        every { gitHubIntegration.markdownRenderRaw(README) } returns RENDERED_README
+        every { s3ReadmeService.readReadmeRaw(any(), null) } returns null
+
+        uut.syncReadmes()
+
+        BATCHED_PROJECT_IDS.forEach { id ->
+            assertEquals(MINIMIZED_README, findProject(id).minimizedReadme)
+            verify(exactly = 1) { s3ReadmeService.writeReadmeFiles(id, README, RENDERED_README, RENDERED_README) }
+        }
+    }
+
     private fun findProject(id: Int): ProjectEntity = assertNotNull(projectRepository.findById(id))
 
     private fun ProjectEntity.toDTO() = AndroidxProjectDTO(id = idNotNull, name = name, description = description)
@@ -267,6 +282,7 @@ class AndroidxReadmesUpdatingServiceTest : BaseUnitWithDbLayerTest() {
         private const val DEFAULT_DESCRIPTION_PROJECT_ID = 7002
         private const val CUSTOM_DESCRIPTION_PROJECT_ID = 7003
         private const val FOREIGN_ID = 7004
+        private val BATCHED_PROJECT_IDS = 7101..7121
 
         private const val README = "# Readme"
         private const val RENDERED_README = "<h1>Readme</h1>"

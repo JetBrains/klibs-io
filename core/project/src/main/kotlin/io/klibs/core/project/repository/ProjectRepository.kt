@@ -31,7 +31,7 @@ interface ProjectRepository {
 
     fun findByNameAndOwnerLogin(name: String, ownerLogin: String): ProjectEntity?
 
-    fun findByOwnerLogin(ownerLogin: String): List<ProjectEntity>
+    fun findByOwnerLogin(ownerLogin: String, limit: Int, lastId: Int): List<ProjectEntity>
 
     fun findManyByProjectNameAndOwnerLogin(pairs: List<Pair<String, String>>): List<ProjectEntity>
 

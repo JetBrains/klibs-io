@@ -285,7 +285,7 @@ class ProjectRepositoryJdbc(
             .getOrNull()
     }
 
-    override fun findByOwnerLogin(ownerLogin: String): List<ProjectEntity> {
+    override fun findByOwnerLogin(ownerLogin: String, limit: Int, lastId: Int): List<ProjectEntity> {
         val sql = """
             SELECT project.id,
                    project.scm_repo_id,
@@ -298,11 +298,15 @@ class ProjectRepositoryJdbc(
                    project.dependent_count
             FROM project
             JOIN scm_owner ON project.owner_id = scm_owner.id
-            WHERE scm_owner.login = :ownerLogin
+            WHERE scm_owner.login = :ownerLogin AND project.id > :lastId
+            ORDER BY project.id
+            LIMIT :limit
         """.trimIndent()
 
         return jdbcClient.sql(sql)
             .param("ownerLogin", ownerLogin)
+            .param("lastId", lastId)
+            .param("limit", limit)
             .query(PROJECT_ENTITY_ROW_MAPPER)
             .list()
     }
