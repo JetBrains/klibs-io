@@ -4,6 +4,7 @@ import BaseUnitWithDbLayerTest
 import com.ninjasquad.springmockk.MockkBean
 import io.klibs.app.exceptions.UserRequestProcessingException
 import io.klibs.core.pckg.entity.UserRequestIssueEntity
+import io.klibs.core.pckg.enums.IndexingRequestSource
 import io.klibs.core.pckg.repository.IndexingRequestRepository
 import io.klibs.core.pckg.repository.PackageRepository
 import io.klibs.core.pckg.repository.UserRequestIssueRepository
@@ -129,6 +130,7 @@ class UserIndexingRequestServiceTest : BaseUnitWithDbLayerTest() {
         val saved = indexingRequestRepository.findByGroupIdAndArtifactIdAndVersion("com.example", "lib", "1.0.0")
         assertTrue(saved != null, "Index request should be saved")
         assertEquals(issue.id, saved.userRequestIssue?.id, "Index request should be linked to the originating issue")
+        assertEquals(IndexingRequestSource.GITHUB_ISSUE, saved.requestSource)
     }
 
     // Tests when no specific version is provided
@@ -337,6 +339,7 @@ class UserIndexingRequestServiceTest : BaseUnitWithDbLayerTest() {
         assertEquals("lib", saved.artifactId)
         assertEquals("1.0.0", saved.version)
         assertEquals(ScraperType.CENTRAL_SONATYPE, saved.repo)
+        assertEquals(IndexingRequestSource.PLUGIN_NOTIFIER, saved.requestSource)
         assertNull(saved.userRequestIssue, "saveGAVRequest should not link to any issue")
     }
 

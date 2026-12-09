@@ -9,6 +9,7 @@ import io.klibs.app.util.toIndexRequest
 import io.klibs.core.pckg.dto.MavenCoordinateDTO
 import io.klibs.core.pckg.dto.PackageDTO
 import io.klibs.core.pckg.entity.IndexingRequestEntity
+import io.klibs.core.pckg.enums.IndexingRequestSource
 import io.klibs.core.pckg.enums.IndexingRequestStatus
 import io.klibs.core.pckg.enums.PackageIndexingErrorType
 import io.klibs.core.pckg.enums.VersionType
@@ -85,7 +86,9 @@ class PackageIndexingService(
                                 .chunked(size = 5)
                                 .collect { newArtifacts ->
                                     if (newArtifacts.isNotEmpty()) {
-                                        val indexRequests = newArtifacts.map { it.toIndexRequest() }
+                                        val indexRequests = newArtifacts.map {
+                                            it.toIndexRequest(requestSource = IndexingRequestSource.SCHEDULED_DISCOVERY)
+                                        }
                                         val insertedRequests = indexingRequestRepository.saveAll(indexRequests).count()
                                         logger.debug("Queued up $insertedRequests newArtifacts")
                                     }
