@@ -52,7 +52,7 @@ export const getProjectPackages = async(ownerLogin: string, projectName: string)
 }
 
 export const getProjectReadme = async(ownerLogin: string, projectName: string): Promise<string> => {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${ownerLogin}/${projectName}/readme/markdown`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/readme/project/${ownerLogin}/${projectName}/markdown`, {
         next: { revalidate: 86400 }
     });
 
