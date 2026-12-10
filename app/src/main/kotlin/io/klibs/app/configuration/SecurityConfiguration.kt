@@ -49,6 +49,9 @@ class SecurityConfiguration(
                 authorize(HttpMethod.GET, "/project/**", permitAll)
                 authorize(HttpMethod.OPTIONS, "/project/**", permitAll)
 
+                authorize(HttpMethod.GET, "/readme/**", permitAll)
+                authorize(HttpMethod.OPTIONS, "/readme/**", permitAll)
+
                 authorize(HttpMethod.POST, "/search/**", permitAll)
                 authorize(HttpMethod.OPTIONS, "/search/**", permitAll)
 

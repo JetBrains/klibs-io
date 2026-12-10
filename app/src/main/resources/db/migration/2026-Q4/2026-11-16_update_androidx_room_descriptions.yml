@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: KTL-4398 set hardcoded description for androidx room and room3 projects
+      author: zofia.zuzanna.wiora@jetbrains.com
+      comment: |
+        Room and Room3 have very similar readmes, thus very similar descriptions.
+        Hardcoded descriptions make sure that the difference between them is clear to the users.
+      changes:
+        - update:
+            tableName: project
+            columns:
+              - column:
+                  name: description
+                  value: 'The previous major version of the Room persistence library. It provides an abstraction layer over SQLite to allow fluent database access. See Room 3.0 for a dedicated Kotlin Multiplatform solution.'
+            where: "name = 'room' AND owner_id = (SELECT id FROM scm_owner WHERE login = 'androidx')"
+        - update:
+            tableName: project
+            columns:
+              - column:
+                  name: description
+                  value: 'Provides an abstraction layer over SQLite to allow fluent database access. This is a major breaking version of the Room library that focuses on Kotlin Multiplatform and adds support for JavaScript and WebAssembly.'
+            where: "name = 'room3' AND owner_id = (SELECT id FROM scm_owner WHERE login = 'androidx')"

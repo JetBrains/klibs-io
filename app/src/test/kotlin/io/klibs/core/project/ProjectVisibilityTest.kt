@@ -67,8 +67,8 @@ class ProjectVisibilityTest : BaseUnitWithDbLayerTest() {
     @Sql(scripts = [SEED, HIDE])
     fun `no readme content is served for a hidden project`() {
         listOf(
-            "/project/Kotlin/kotlinx-atomicfu/readme/markdown",
-            "/project/Kotlin/kotlinx-atomicfu/readme/html"
+            "/readme/project/Kotlin/kotlinx-atomicfu/markdown",
+            "/readme/project/Kotlin/kotlinx-atomicfu/html"
         ).forEach { path ->
             val body = mockMvc.get(path)
                 .andExpect { status { isOk() } }
