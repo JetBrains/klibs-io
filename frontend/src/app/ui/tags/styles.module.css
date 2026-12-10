@@ -9,3 +9,8 @@
 .tag {
   list-style-type: none;
 }
+
+.tagLink {
+  color: inherit;
+  text-decoration: none;
+}

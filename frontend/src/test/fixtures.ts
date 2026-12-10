@@ -342,6 +342,14 @@ export const platformFilters = (): SearchParams => ({
     tags: [],
 });
 
+export const tagFilters = (tag: string): SearchParams => ({
+    mode: 'projects',
+    page: 1,
+    platforms: [],
+    query: '',
+    tags: [tag],
+});
+
 export const compareProjectResponse = (
     overrides: Partial<CompareProjectResponse> = {},
 ): CompareProjectResponse => ({
