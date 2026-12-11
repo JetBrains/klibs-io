@@ -30,8 +30,11 @@ class KotlinToolingMetadataIndexingService {
         }
     }
 
-    fun extractTargets(delegate: KotlinToolingMetadataDelegate): List<PackageTarget> =
-        delegate.projectTargets.map { it.toPackageTarget() }.distinct()
+    fun extractTargets(delegate: KotlinToolingMetadataDelegate): List<PackageTarget> {
+        val jvmTargetVersion = delegate.projectTargets
+            .firstNotNullOfOrNull { if (it.platformType == "jvm") it.extras.jvm?.jvmTarget else null }
+        return delegate.projectTargets.map { it.toPackageTarget(jvmTargetVersion) }.distinct()
+    }
 
     private fun KotlinToolingMetadata.extractProjectSettings(): Configuration.ProjectSettings {
         return Configuration.ProjectSettings(
@@ -99,7 +102,7 @@ class KotlinToolingMetadataIndexingService {
         )
     }
 
-    private fun KotlinToolingMetadata.ProjectTargetMetadata.toPackageTarget(): PackageTarget {
+    private fun KotlinToolingMetadata.ProjectTargetMetadata.toPackageTarget(jvmTargetVersion: String?): PackageTarget {
         return PackageTarget(
             platform = toPlatform(),
             target = when (platformType) {
@@ -112,6 +115,7 @@ class KotlinToolingMetadataIndexingService {
                 }
 
                 "androidJvm" -> extras.android?.targetCompatibility
+                    ?: extractAndroidTargetCompatibilityWithoutExtras(jvmTargetVersion)
                 "wasm" -> null
                 "native" -> extras.native?.konanTarget
                 "js" -> null
@@ -123,6 +127,17 @@ class KotlinToolingMetadataIndexingService {
     private fun extractAndroidTargetCompatibility(): String {
         // Safe option, too hard to extract actual compatibility
         return "1.8"
+    }
+
+    /**
+     * KGP writes `extras.android` only for its own `KotlinAndroidTarget` (`androidTarget()`).
+     * The Android target of the AGP KMP library plugin (`com.android.kotlin.multiplatform.library`,
+     * `KotlinMultiplatformAndroidLibraryTargetImpl`) is published as `platformType: androidJvm` with no extras,
+     * and its Gradle module metadata has no JVM version either.
+     * Such libraries usually compile Android and JVM to the same bytecode level, so take the JVM target's version.
+     */
+    private fun extractAndroidTargetCompatibilityWithoutExtras(jvmTargetVersion: String?): String {
+        return jvmTargetVersion?.takeIf { it.isNotBlank() } ?: extractAndroidTargetCompatibility()
     }
 
     private fun KotlinToolingMetadata.ProjectTargetMetadata.toPlatform(): PackagePlatform {
