@@ -32,7 +32,9 @@ class KotlinToolingMetadataIndexingService {
 
     fun extractTargets(delegate: KotlinToolingMetadataDelegate): List<PackageTarget> {
         val jvmTargetVersion = delegate.projectTargets
-            .firstNotNullOfOrNull { if (it.platformType == "jvm") it.extras.jvm?.jvmTarget else null }
+            .firstNotNullOfOrNull { target ->
+                target.extras.jvm?.jvmTarget?.takeIf { target.platformType == "jvm" && it.isNotBlank() }
+            }
         return delegate.projectTargets.map { it.toPackageTarget(jvmTargetVersion) }.distinct()
     }
 
@@ -102,7 +104,9 @@ class KotlinToolingMetadataIndexingService {
         )
     }
 
-    private fun KotlinToolingMetadata.ProjectTargetMetadata.toPackageTarget(jvmTargetVersion: String?): PackageTarget {
+    private fun KotlinToolingMetadata.ProjectTargetMetadata.toPackageTarget(
+        jvmTargetVersion: String?,
+    ): PackageTarget {
         return PackageTarget(
             platform = toPlatform(),
             target = when (platformType) {
@@ -114,7 +118,7 @@ class KotlinToolingMetadataIndexingService {
                     extras.jvm?.jvmTarget
                 }
 
-                "androidJvm" -> extras.android?.targetCompatibility
+                "androidJvm" -> extras.android?.targetCompatibility?.takeIf { it.isNotBlank() }
                     ?: extractAndroidTargetCompatibilityWithoutExtras(jvmTargetVersion)
                 "wasm" -> null
                 "native" -> extras.native?.konanTarget
@@ -135,9 +139,13 @@ class KotlinToolingMetadataIndexingService {
      * `KotlinMultiplatformAndroidLibraryTargetImpl`) is published as `platformType: androidJvm` with no extras,
      * and its Gradle module metadata has no JVM version either.
      * Such libraries usually compile Android and JVM to the same bytecode level, so take the JVM target's version.
+     *
+     * Packages of the `GOOGLE_MAVEN` scraper (androidx) publish no kotlin-tooling-metadata.json at all:
+     * [KotlinToolingMetadataDelegateStubImpl] builds their targets from the Gradle module metadata,
+     * which has no JVM version, so their Android version is blank. AndroidX compiles Android to Java 8 bytecode.
      */
     private fun extractAndroidTargetCompatibilityWithoutExtras(jvmTargetVersion: String?): String {
-        return jvmTargetVersion?.takeIf { it.isNotBlank() } ?: extractAndroidTargetCompatibility()
+        return jvmTargetVersion ?: extractAndroidTargetCompatibility()
     }
 
     private fun KotlinToolingMetadata.ProjectTargetMetadata.toPlatform(): PackagePlatform {
