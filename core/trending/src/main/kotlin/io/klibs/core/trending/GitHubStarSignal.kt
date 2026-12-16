@@ -2,6 +2,7 @@ package io.klibs.core.trending
 
 import io.klibs.core.project.repository.ProjectRepository
 import io.klibs.core.scm.repository.ScmRepositoryEntity
+import io.klibs.core.trending.configuration.TrendingProperties
 import io.klibs.core.trending.repository.TrendingScoreRepository
 import io.klibs.integration.github.GitHubIntegration
 import org.slf4j.LoggerFactory

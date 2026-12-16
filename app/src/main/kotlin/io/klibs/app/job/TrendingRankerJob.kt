@@ -1,6 +1,6 @@
 package io.klibs.app.job
 
-import io.klibs.core.trending.TrendingProperties
+import io.klibs.core.trending.configuration.TrendingProperties
 import io.klibs.core.trending.TrendingRankingService
 import io.klibs.core.trending.entity.TrendingDayEntity
 import io.klibs.core.trending.enums.TrendingDayStatus

@@ -1,4 +1,4 @@
-package io.klibs.core.trending
+package io.klibs.core.trending.configuration
 
 import org.springframework.boot.context.properties.ConfigurationProperties
 
