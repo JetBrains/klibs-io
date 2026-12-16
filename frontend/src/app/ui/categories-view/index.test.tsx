@@ -35,7 +35,7 @@ vi.mock('@/app/ui/placeholder-card', () => ({
 }));
 
 vi.mock('@/app/ui/grant-winner-banner', () => ({
-    default: ({ categorySlug }: { categorySlug: string }) => <div>Grant banner: {categorySlug}</div>,
+    default: ({ categorySlug }: { categorySlug: string }) => <h2>Grant banner: {categorySlug}</h2>,
 }));
 
 const project = (id: number): ProjectSearchResults => ({
@@ -88,5 +88,25 @@ describe('CategoriesView', () => {
 
         expect(screen.queryByRole('heading', { name: 'Empty' })).not.toBeInTheDocument();
         expect(screen.getByText('Grant banner: grant-winners')).toBeInTheDocument();
+    });
+
+    test('puts trending right after the grant winners category', () => {
+        render(<CategoriesView
+            categoryWithProjects={[
+                category('JetBrains and Google', 1),
+                category('Grant Winners', 1),
+                category('Networking', 1),
+            ]}
+            trending={<h2>Trending</h2>}
+        />);
+
+        expect(screen.getAllByRole('heading').map((h) => h.textContent))
+            .toEqual(['JetBrains and Google', 'Grant banner: grant-winners', 'Trending', 'Networking']);
+    });
+
+    test('puts trending first when the grant winners category is missing', () => {
+        render(<CategoriesView categoryWithProjects={[category('Networking', 1)]} trending={<h2>Trending</h2>} />);
+
+        expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Trending', 'Networking']);
     });
 });
