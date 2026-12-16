@@ -11,6 +11,8 @@ import {
     SearchParams,
     TagsStats,
     TargetGroups,
+    TrendingProject,
+    TrendingResponse,
 } from '@/app/types';
 
 export const projectSearchResult = (
@@ -384,3 +386,23 @@ export const comparedProjects = (): CompareProjectResponse[] => [
         kotlinVersion: null,
     }),
 ];
+
+export const trendingProject = (overrides: Partial<TrendingProject> = {}): TrendingProject => ({
+    project: projectSearchResult(),
+    windowCount: 84,
+    pastWindowMedian: 21,
+    pace: 4,
+    windowStart: '2026-12-02',
+    windowEnd: '2026-12-15',
+    ...overrides,
+});
+
+/** A published day with [count] projects; pass `day: null` for a day too old to serve. */
+export const trendingResponse = (count: number, overrides: Partial<TrendingResponse> = {}): TrendingResponse => ({
+    signal: 'github_stars',
+    day: '2026-12-15',
+    projects: Array.from({ length: count }, (_, i) =>
+        trendingProject({ project: projectSearchResult({ id: i + 1, name: `Project ${i + 1}` }) }),
+    ),
+    ...overrides,
+});

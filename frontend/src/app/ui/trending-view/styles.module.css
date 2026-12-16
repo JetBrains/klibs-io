@@ -1,0 +1,45 @@
+.wrapper:not(:last-child) {
+    margin-bottom: 72px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.title > h2 {
+    margin: 0;
+}
+
+.subtitle {
+    margin: 8px 0 0;
+}
+
+.message {
+    margin: 0;
+}
+
+.lastWord {
+    white-space: nowrap;
+}
+
+.infoIcon {
+    margin-left: 4px;
+    vertical-align: middle;
+    color: var(--rs-color-icon-secondary, #9b9b9b);
+    cursor: help;
+    flex-shrink: 0;
+    outline: none;
+}
+
+.infoIcon:hover,
+.infoIcon:focus-visible {
+    color: var(--rs-color-icon, currentColor);
+}
+
+.howWePick {
+    max-width: 480px;
+    margin: 0;
+}
