@@ -6,6 +6,7 @@ import io.klibs.app.exceptions.UserRequestProcessingException
 import io.klibs.app.service.UserIndexingRequestService
 import io.klibs.app.util.toIndexRequest
 import io.klibs.core.pckg.entity.UserRequestIssueEntity
+import io.klibs.core.pckg.enums.IndexingRequestSource
 import io.klibs.core.pckg.repository.IndexingRequestRepository
 import io.klibs.core.pckg.repository.PackageRepository
 import io.klibs.core.pckg.repository.UserRequestIssueRepository
@@ -55,7 +56,7 @@ class CentralSonatypeUserIndexingRequestService(
     @Transactional
     override fun saveGAVRequest(groupId: String, artifactId: String, version: String) {
         val artifact = newMavenArtifact(groupId, artifactId, version)
-        saveUserRequests(listOf(artifact), issue = null)
+        saveUserRequests(listOf(artifact), issue = null, requestSource = IndexingRequestSource.PLUGIN_NOTIFIER)
     }
 
     internal fun fulfillRequest(
@@ -65,7 +66,8 @@ class CentralSonatypeUserIndexingRequestService(
         issue: UserRequestIssueEntity? = null,
     ) {
         val artifacts = discoverArtifacts(groupId, artifactId, version)
-        saveUserRequests(artifacts, issue)
+        val requestSource = if (issue == null) IndexingRequestSource.UNKNOWN else IndexingRequestSource.GITHUB_ISSUE
+        saveUserRequests(artifacts, issue, requestSource)
     }
 
     private fun discoverArtifacts(
@@ -154,8 +156,12 @@ class CentralSonatypeUserIndexingRequestService(
             }
         }
 
-    private fun saveUserRequests(mavenArtifacts: List<MavenArtifact>, issue: UserRequestIssueEntity? = null) {
-        val requests = mavenArtifacts.map { it.toIndexRequest(userRequestIssue = issue) }
+    private fun saveUserRequests(
+        mavenArtifacts: List<MavenArtifact>,
+        issue: UserRequestIssueEntity?,
+        requestSource: IndexingRequestSource,
+    ) {
+        val requests = mavenArtifacts.map { it.toIndexRequest(userRequestIssue = issue, requestSource = requestSource) }
 
         try {
             indexingRequestRepository.saveAll(requests)

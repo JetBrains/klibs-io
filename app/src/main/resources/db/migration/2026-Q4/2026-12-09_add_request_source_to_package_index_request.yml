@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: add request source to package index request
+      author: dmitrii.krasnov@jetbrains.com
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            columnExists:
+              tableName: package_index_request
+              columnName: request_source
+      changes:
+        - addColumn:
+            tableName: package_index_request
+            columns:
+              - column:
+                  name: request_source
+                  type: VARCHAR(32)
+                  defaultValue: UNKNOWN
+                  constraints:
+                    nullable: false

@@ -4,6 +4,7 @@ import io.klibs.app.configuration.properties.IndexingConfigurationProperties
 import io.klibs.app.indexing.discoverer.PackageDiscoverer
 import io.klibs.app.service.UserRequestReportWriter
 import io.klibs.core.pckg.entity.IndexingRequestEntity
+import io.klibs.core.pckg.enums.IndexingRequestSource
 import io.klibs.core.pckg.repository.IndexingRequestRepository
 import io.klibs.core.pckg.repository.PackageRepository
 import io.klibs.core.pckg.service.MavenCoordinateService
@@ -104,7 +105,8 @@ class PackageIndexingServiceTestOld {
                     list.size == 1 && list[0].groupId == artifact.groupId &&
                             list[0].artifactId == artifact.artifactId &&
                             list[0].version == artifact.version &&
-                            list[0].repo == artifact.scraperType
+                            list[0].repo == artifact.scraperType &&
+                            list[0].requestSource == IndexingRequestSource.SCHEDULED_DISCOVERY
                 }
             )
         }
