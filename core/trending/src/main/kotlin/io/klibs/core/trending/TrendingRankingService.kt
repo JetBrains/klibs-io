@@ -1,5 +1,6 @@
 package io.klibs.core.trending
 
+import io.klibs.core.trending.configuration.TrendingProperties
 import io.klibs.core.trending.entity.TrendingDayEntity
 import io.klibs.core.trending.enums.TrendingDayStatus
 import io.klibs.core.trending.enums.TrendingExclusion
