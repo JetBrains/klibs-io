@@ -7,6 +7,7 @@ import io.klibs.core.scm.repository.ScmRepositoryRepository
 import io.klibs.core.scm.repository.ScmRepositorySchedulingRepository
 import io.klibs.core.scm.repository.health.OssHealthIssueOrPrSyncService
 import io.klibs.core.scm.repository.health.OssHealthScoreService
+import io.klibs.core.trending.GitHubStarSignal
 import net.javacrumbs.shedlock.core.LockAssert
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.springframework.beans.factory.annotation.Value
@@ -36,6 +37,7 @@ class GitHubRepositoryUpdatingService(
     private val githubIndexingService: GitHubIndexingService,
     private val ossHealthIssueOrPrSyncService: OssHealthIssueOrPrSyncService,
     private val ossHealthScoreService: OssHealthScoreService,
+    private val gitHubStarSignal: GitHubStarSignal,
     @Value("\${klibs.integration.github.update-repos-per-iteration:3}")
     private val reposUpdatedPerCall: Int
 ) {
@@ -64,6 +66,7 @@ class GitHubRepositoryUpdatingService(
             val now = Instant.now()
             runOssIssueOrPrSyncIfDue(repoToUpdate, now)
             runOssScoreIfDue(repoToUpdate, now)
+            runStarHistorySyncIfDue(repoToUpdate, now)
         }
     }
 
@@ -82,6 +85,14 @@ class GitHubRepositoryUpdatingService(
             ossHealthScoreService.computeOne(repo, now)
         } catch (e: Exception) {
             logger.warn("OSS score compute failed for ${repo.ownerLogin}/${repo.name}: ${e.message}")
+        }
+    }
+
+    private fun runStarHistorySyncIfDue(repo: ScmRepositoryEntity, now: Instant) {
+        try {
+            gitHubStarSignal.syncIfDue(repo, now)
+        } catch (e: Exception) {
+            logger.warn("Star history sync failed for ${repo.ownerLogin}/${repo.name}: ${e.message}")
         }
     }
 

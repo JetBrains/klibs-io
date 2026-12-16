@@ -128,6 +128,12 @@ klibs:
       s3:
         bucket-name: ${BUCKET_NAME}
         prefix: ${KLIBS_GMAVEN_S3_PREFIX:gmaven}
+  trending:
+    enabled: ${KLIBS_TRENDING_ENABLED:false}
+    min-coverage: 0.9
+    github-stars:
+      min-new: 10
+      min-pace: 2.0
   oss-health:
     commit-cv-denominator: 3.0
     issue-median-days-threshold: 21.0
