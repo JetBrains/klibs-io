@@ -233,6 +233,29 @@ class ProjectSearchRepositoryJdbc(
         return result
     }
 
+    /**
+     * Card data for [ids] from `project_index`, in no particular order. Hidden projects are filtered live,
+     * so hiding takes effect before the next index refresh. Missing ids are skipped.
+     */
+    fun findCardsByIds(ids: Collection<Int>): List<SearchProjectResult> {
+        if (ids.isEmpty()) return emptyList()
+        val sql = """
+            SELECT pi.project_id, pi.owner_type, pi.owner_login, pi.repo_name, pi.name,
+                   pi.stars, pi.license_name, pi.latest_version, pi.latest_version_ts,
+                   pi.plain_description, pi.tags, pi.markers, pi.targets_vector, pi.dependent_count, pi.health_score,
+                   dates.created_ts, dates.last_activity_ts
+            FROM project_index pi
+            ${projectDatesJoin("pi")}
+            WHERE pi.project_id IN (:ids)
+              AND NOT EXISTS (SELECT 1 FROM project_hidden ph WHERE ph.project_id = pi.project_id)
+        """.trimIndent()
+
+        return jdbcClient.sql(sql)
+            .param("ids", ids)
+            .query(PROJECT_OVERVIEW_ROW_MAPPER)
+            .list()
+    }
+
     fun refreshIndex() {
         jdbcClient.sql("REFRESH MATERIALIZED VIEW CONCURRENTLY project_index")
             .update()
