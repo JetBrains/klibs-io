@@ -17,9 +17,11 @@ interface ProjectCardHorizontalProps {
     project: ProjectSearchResults;
     className?: string;
     search?: string;
+    /** Where the card is shown, for the click event. */
+    eventLabel?: "trending";
 }
 
-export default function ProjectCardHorizontal({ project, className, search }: ProjectCardHorizontalProps) {
+export default function ProjectCardHorizontal({ project, className, search, eventLabel }: ProjectCardHorizontalProps) {
     const targetGroups = project.targetGroups ? getTargetGroupNames(project.targetGroups) : [];
     const hasTags = project.tags && project.tags.length > 0;
     const showGrantWinner = isGrantWinner(project);
@@ -55,7 +57,10 @@ export default function ProjectCardHorizontal({ project, className, search }: Pr
             data-project-affiliation={affiliation?.type}
             href={getProjectLink(project)}
             title={project.name}
-            onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, { eventCategory: project.name })}
+            onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, {
+                eventCategory: project.name,
+                ...(eventLabel ? { eventLabel } : {}),
+            })}
         >
             <div className={styles.content}>
                 {/*Title & author*/}
