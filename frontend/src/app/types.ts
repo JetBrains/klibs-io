@@ -416,6 +416,21 @@ export interface CategoryWithProjects {
 	projects: ProjectSearchResults[];
 }
 
+export interface TrendingProject {
+	project: ProjectSearchResults;
+	windowCount: number;
+	pastWindowMedian: number;
+	pace: number;
+	windowStart: string;
+	windowEnd: string;
+}
+
+export interface TrendingResponse {
+	signal: string;
+	day: string | null;
+	projects: TrendingProject[];
+}
+
 //Converts numbers greater than 1 thousand to 0.0k format
 export const kFormatter = (num: number) : string => {
 	if (num > 999) {
