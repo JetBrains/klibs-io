@@ -5,6 +5,7 @@ import io.klibs.integration.github.model.GitHubIssue
 import io.klibs.integration.github.model.GitHubLicense
 import io.klibs.integration.github.model.GitHubPullRequest
 import io.klibs.integration.github.model.GitHubRepository
+import io.klibs.integration.github.model.GitHubStarHistoryWeek
 import io.klibs.integration.github.model.GitHubUser
 import io.klibs.integration.github.model.ReadmeFetchResult
 import java.time.Instant
@@ -94,7 +95,20 @@ interface GitHubIntegration {
      */
     fun getCommitAuthorCounts(owner: String, name: String, since: Instant): Map<String, Int>
 
+    /**
+     * Returns the most recent [STAR_HISTORY_WEEKS] calendar weeks of new-star counts from
+     * `/repos/{owner}/{repo}/stargazers/history`, most recent first.
+     * Returns null when the repository does not exist (404).
+     * Throws [GitHubApiException] on any other non-200 status so the caller never reads a failure as zero stars.
+     */
+    fun getStarHistory(owner: String, name: String): List<GitHubStarHistoryWeek>?
+
     fun addKlibsIssueLabel(number: Int, label: String)
 
     fun addKlibsIssueComment(number: Int, body: String)
+
+    companion object {
+        /** The most weeks one page of the star-history endpoint returns. */
+        const val STAR_HISTORY_WEEKS = 30
+    }
 }

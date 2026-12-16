@@ -7,6 +7,8 @@ import io.klibs.integration.github.model.GitHubIssue
 import io.klibs.integration.github.model.GitHubLicense
 import io.klibs.integration.github.model.GitHubPullRequest
 import io.klibs.integration.github.model.GitHubRepository
+import io.klibs.integration.github.model.GitHubStarHistoryWeek
+import io.klibs.integration.github.model.GitHubStarHistoryWeekResponse
 import io.klibs.integration.github.model.GitHubUser
 import io.klibs.integration.github.model.GitHubUserByIdResponse
 import io.klibs.integration.github.model.GqlCommitAuthorsResponse
@@ -26,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.kohsuke.github.GHDirection
 import org.kohsuke.github.GHIssueState
 import org.kohsuke.github.GHPullRequestQueryBuilder
@@ -400,6 +403,66 @@ internal class GitHubIntegrationKohsukeLibrary(
             cursor = history.pageInfo.endCursor ?: break
         }
         return counts
+    }
+
+    override fun getStarHistory(owner: String, name: String): List<GitHubStarHistoryWeek>? {
+        val sample = Timer.start(meterRegistry)
+        try {
+            return executeStarHistoryRequest(owner, name, gitHubAuthorizationProvider.encodedAuthorization)
+        } finally {
+            sample.stop(meterRegistry.timer("klibs.github.request.time"))
+            lastSuccessfulRequestTime.set(Instant.now())
+        }
+    }
+
+    /** The kohsuke client has no star-history call, so the endpoint is called directly. */
+    private fun executeStarHistoryRequest(
+        owner: String,
+        name: String,
+        authorization: String?,
+    ): List<GitHubStarHistoryWeek>? {
+        val url = starHistoryUrl(owner, name)
+        okHttpClient.newCall(buildStarHistoryRequest(url, authorization)).execute().use { response ->
+            return when (response.code) {
+                200 -> jsonMapper
+                    .readValue(response.body?.string().orEmpty(), Array<GitHubStarHistoryWeekResponse>::class.java)
+                    .map { it.toModel() }
+
+                404 -> {
+                    logger.debug("GitHub repository {}/{} not found for star history.", owner, name)
+                    null
+                }
+
+                403 -> retryStarHistoryAnonymouslyIfIpBlocked(owner, name, authorization, response)
+
+                else -> throw GitHubApiException(response.code, url, response.body?.string().orEmpty())
+            }
+        }
+    }
+
+    private fun starHistoryUrl(owner: String, name: String): String =
+        "$GITHUB_API_URL/repos/$owner/$name/stargazers/history?per_page=${GitHubIntegration.STAR_HISTORY_WEEKS}&page=1"
+
+    private fun buildStarHistoryRequest(url: String, authorization: String?): Request =
+        Request.Builder()
+            .url(url)
+            .get()
+            .addHeader("Accept", "application/vnd.github+json")
+            .apply { authorization?.let { addHeader("Authorization", it) } }
+            .build()
+
+    private fun retryStarHistoryAnonymouslyIfIpBlocked(
+        owner: String,
+        name: String,
+        authorization: String?,
+        response: Response,
+    ): List<GitHubStarHistoryWeek>? {
+        val responseBody = response.body?.string().orEmpty()
+        if (authorization == null || !isIpAllowListRejection(response.code, responseBody)) {
+            throw GitHubApiException(response.code, response.request.url.toString(), responseBody)
+        }
+        logger.warn("GitHub star-history request was blocked by an organization IP allow list; retrying anonymously")
+        return executeStarHistoryRequest(owner, name, null)
     }
 
     override fun addKlibsIssueLabel(number: Int, label: String) {
