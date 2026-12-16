@@ -81,7 +81,7 @@ export type GAEventParams = {
   [GAEvent.KOTLIN_ECOSYSTEM_DROPDOWN_CLICK]: NoParams;
 
   [GAEvent.PACKAGE_CARD_CLICK]: { eventCategory: string };
-  [GAEvent.PROJECT_CARD_CLICK]: { eventCategory: string };
+  [GAEvent.PROJECT_CARD_CLICK]: { eventCategory: string; eventLabel?: "trending" | "category" };
 
   [GAEvent.SEARCH_KEYBOARD_TRIGGER]: NoParams;
 
