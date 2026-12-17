@@ -18,6 +18,11 @@ export function getCompareLink(projects: ProjectReference[]): string {
     return `/compare?${params}`;
 }
 
+export function getTagSearchLink(tag: string): string {
+    const params = new URLSearchParams({tags: tag});
+    return `/?${params}`;
+}
+
 // Parses `projects=owner/name,owner/name` search params, skipping malformed and duplicate values
 export function parseCompareParams(value: string | string[] | undefined): ProjectReference[] {
     const values = new Set([value ?? []].flat().flatMap(it => it.split(',')));

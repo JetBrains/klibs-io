@@ -32,7 +32,6 @@ export default function SearchTabFilter({filters, setFilters, updateURLFromState
 
     const [tagsStats, setTagsStats] = useState<TagsStats | null>(null);
     const [isFetchingTagsStats, setIsFetchingTagsStats] = useState<boolean>(true);
-    const [selectedTagTabIndex, setSelectedTagTabIndex] = useState<number>(0);
 
     const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
@@ -52,20 +51,13 @@ export default function SearchTabFilter({filters, setFilters, updateURLFromState
         fetchTagsStats().finally(() => setIsFetchingTagsStats(false));
     }, [fetchTagsStats]);
 
-    useEffect(() => {
-        if (filters.tags && filters.tags.length > 0 && tagsStats) {
-            const selectedIdx = tagsStats.tags.findIndex(({tag}) => tag === filters.tags![0]);
-            setSelectedTagTabIndex(selectedIdx === -1 ? 0 : selectedIdx + 1);
-        } else {
-            setSelectedTagTabIndex(0);
-        }
-    }, [filters.tags, tagsStats]);
+    const selectedTag = filters.tags && filters.tags.length > 0 ? filters.tags[0] : null;
+    const selectedTagTabIndex = selectedTag && tagsStats
+        ? tagsStats.tags.findIndex(({tag}) => tag === selectedTag) + 1
+        : 0;
 
-    const handleTagTabChange = (tagTabIndex: number) => {
-        setSelectedTagTabIndex(tagTabIndex);
-        const selectedTag = tagTabIndex === 0 ? null : tagsStats?.tags[tagTabIndex - 1].tag;
-        const newTags = selectedTag ? [selectedTag] : [];
-        const newState = {...filters, page: 1, tags: newTags};
+    const applyTagFilter = (tag: string | null) => {
+        const newState = {...filters, page: 1, tags: tag ? [tag] : []};
         setFilters(newState);
         updateURLFromState(newState);
     };
@@ -83,9 +75,15 @@ export default function SearchTabFilter({filters, setFilters, updateURLFromState
 
     const visibleTagsCount = isExpanded ? TAGS_TABS_LIMIT : defaultVisibleTags;
 
-    // Check if selected tag is in the hidden area (collapsed view only)
+    // The selected tag becomes the last chip when it is not among the visible top tags:
+    // either hidden behind "Show more" in the collapsed view, or missing from the top tags entirely.
+    const isSelectedTagUnknown = !!selectedTag && !!tagsStats && selectedTagTabIndex === 0;
     const isSelectedTagHidden = !isExpanded && selectedTagTabIndex > visibleTagsCount;
-    const hiddenSelectedTag = isSelectedTagHidden ? tagsStats?.tags[selectedTagTabIndex - 1] : null;
+    const trailingSelectedTag = isSelectedTagUnknown || isSelectedTagHidden ? selectedTag : null;
+
+    const visibleTopTagsCount = trailingSelectedTag && !isExpanded ? visibleTagsCount - 1 : visibleTagsCount;
+    const visibleTags = tagsStats?.tags.slice(0, visibleTopTagsCount) ?? [];
+    const trailingChipIndex = visibleTags.length + 1;
 
     if (shouldHide) return null;
 
@@ -103,23 +101,26 @@ export default function SearchTabFilter({filters, setFilters, updateURLFromState
             ) : (
                 <ChipList
                     data-testid="top-tags-chip-list"
-                    value={hiddenSelectedTag ? visibleTagsCount : selectedTagTabIndex}
+                    value={trailingSelectedTag ? trailingChipIndex : selectedTagTabIndex}
                     onChange={(index: number) => {
-                        const isHiddenTagClicked = hiddenSelectedTag && index === visibleTagsCount;
-                        handleTagTabChange(isHiddenTagClicked ? selectedTagTabIndex : index);
+                        if (trailingSelectedTag && index === trailingChipIndex) {
+                            applyTagFilter(trailingSelectedTag);
+                        } else {
+                            applyTagFilter(index === 0 ? null : visibleTags[index - 1].tag);
+                        }
                     }}
                     mode={'rock'}
                     compact
                 >
                     <Chip>All</Chip>
-                    {tagsStats?.tags.slice(0, hiddenSelectedTag ? visibleTagsCount - 1 : visibleTagsCount).map(({tag}) => (
+                    {visibleTags.map(({tag}) => (
                         <Chip key={tag}>
                             {tag}
                         </Chip>
                     ))}
-                    {hiddenSelectedTag && (
-                        <Chip key={hiddenSelectedTag.tag}>
-                            {hiddenSelectedTag.tag}
+                    {trailingSelectedTag && (
+                        <Chip key={trailingSelectedTag}>
+                            {trailingSelectedTag}
                         </Chip>
                     )}
                     <Button

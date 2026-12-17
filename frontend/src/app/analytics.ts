@@ -22,6 +22,7 @@ export enum GAEvent {
   PROJECT_README_TAB_CLICK = "project-readme-tab-click",
   PROJECT_PACKAGES_TAB_CLICK = "project-packages-tab-click",
   PROJECT_PACKAGE_CLICK = "project-package-click",
+  PROJECT_TAG_CLICK = "project-tag-click",
 
   PACKAGE_CONTEXT_MENU_BUTTON_CLICK = "package-context-menu-button-click",
   PACKAGE_CONTEXT_MENU_DETAILS_CLICK = "package-context-menu-details-click",
@@ -67,6 +68,7 @@ export type GAEventParams = {
   [GAEvent.PROJECT_README_TAB_CLICK]: { eventCategory: string };
   [GAEvent.PROJECT_PACKAGES_TAB_CLICK]: { eventCategory: string };
   [GAEvent.PROJECT_PACKAGE_CLICK]: { eventCategory: string; eventLabel: string };
+  [GAEvent.PROJECT_TAG_CLICK]: { eventCategory: string; eventLabel: string };
 
   [GAEvent.PACKAGE_CONTEXT_MENU_BUTTON_CLICK]: NoParams;
   [GAEvent.PACKAGE_CONTEXT_MENU_DETAILS_CLICK]: NoParams;

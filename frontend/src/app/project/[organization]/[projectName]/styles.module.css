@@ -89,6 +89,10 @@
     white-space: nowrap;
     flex-shrink: 0;
     margin-left: auto;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 
 /*Adjustment for split screens*/

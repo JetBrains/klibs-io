@@ -109,7 +109,7 @@ export default function Project({
                                 </p>
                             }
                             <div className={styles.descriptionRow}>
-                                {projectOverview && projectOverview.tags && <Tags tags={projectOverview.tags} className={styles.tagsRow}/>}
+                                {projectOverview && projectOverview.tags && <Tags tags={projectOverview.tags} projectName={projectOverview.name} className={styles.tagsRow}/>}
                                 <Link
                                     className={cn(textCn('rs-text-3'), styles.editLink)}
                                     href={buildSuggestEditUrl(projectOverview)}
