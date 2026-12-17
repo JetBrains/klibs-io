@@ -288,8 +288,9 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   - **FR-009:** After applicable CORS/Origin checks pass, `/auth/current-user` MUST return `401` with an empty body when there
     is no valid klibs session.
-  - **FR-010:** `/auth/current-user` MUST return `200` with the local `userId` and a nullable `displayName` when there is a
-    valid klibs session. `displayName` comes only from a profile cookie signed for that `userId` (section 9.6).
+  - **FR-010:** `/auth/current-user` MUST return `200` with the local `userId` and nullable `displayName`, `email`, and
+    `avatarUrl` when there is a valid klibs session. Display details come only from an encrypted profile cookie bound
+    to that `userId` (section 9.6).
   - **FR-011:** After the CSRF gate, a user-only endpoint MUST return `401` when no valid klibs session is available.
 
   On `/auth/current-user` and user-only endpoints, a cookie for a missing or expired session MUST NOT authenticate and MUST
@@ -389,8 +390,8 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   - Hub access tokens, raw Hub user ids, and raw local session tokens must not be persisted in the klibs DB.
   - Hub profile and email data must not be persisted in the klibs DB. Login reads the Hub user id and, for display only,
-    the Hub `name` (fallback `preferred_username`); email is never read. The name lives only in the browser's profile
-    cookie (section 9.6) and must not be logged.
+    the Hub `name` (fallback `preferred_username`), `email`, and `picture`. Display details live only in the browser's
+    encrypted profile cookie (section 9.6) and must not be logged.
   - A DB leak alone must not let an attacker log in or identify the real Hub user.
 
   </details>
@@ -525,12 +526,15 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
 
   - Extend existing `klibs.auth` namespace.
   - Keep existing Basic-auth users under `klibs.auth.basic.users`.
-  - Keep shared authentication settings under `klibs.auth.*`: `hmac-secret` and `trusted-frontend-origin`.
+  - Keep shared authentication settings under `klibs.auth.*`: `hmac-secret`, `profile-encryption-key`, and
+    `trusted-frontend-origin`.
   - Keep local-session settings under `klibs.auth.session.*`: idle TTL, refresh interval, absolute TTL, cookie name, and
     `Secure` flag. Keep the Hub feature flag at `klibs.auth.hub.enabled` and other Hub-specific settings under
     `klibs.auth.hub.*`, including connection, OAuth-state, and login-cookie settings.
   - Configure one Base64-encoded HMAC secret containing at least 32 decoded bytes. The same secret is used with domain
     separation for identity hashes, session-token hashes, and OAuth-state signatures.
+  - Configure an independent Base64-encoded 32-byte AES key through `KLIBS_AUTH_PROFILE_ENCRYPTION_KEY` for profile cookies.
+    All application instances must use the same key. Changing it invalidates existing encrypted profiles, not local sessions.
   - Secret values must come from the deployment environment or secret storage and must not be committed to the repository.
     Automatic rotation and previous-secret lookup are not implemented.
 
@@ -762,18 +766,20 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
   </details>
 
 - <details>
-  <summary><strong>9.6 Profile cookie — Hub display name without DB storage</strong></summary>
+  <summary><strong>9.6 Profile cookie — Hub display details without DB storage</strong></summary>
 
   <br>
 
-  - **Purpose:** let `/auth/current-user` return a display name while the DB stays free of Hub profile data.
+  - **Purpose:** let `/auth/current-user` return a display name, email, and avatar URL while the DB stays free of Hub
+    profile data.
   - **Name:** session cookie name + `_profile`; same `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` attributes.
-  - **Contains:** Base64url display name (at most 100 code points) and
-    `HMAC(sharedHmacSecret, "user-profile:" + userId + ":" + encodedName)`.
-  - **Binding:** the signature covers the local `userId`, so the cookie is ignored next to another user's session; a
-    missing, malformed, or forged cookie yields `displayName = null`, never an error.
-  - **Lifecycle:** set on every successful callback (a deletion cookie when Hub returns no name); `Max-Age` = absolute
-    session TTL; deleted on sign-out. The name refreshes only on the next sign-in.
+  - **Contains:** `v2:` + Base64url AES-256-GCM-encrypted JSON (`displayName`, `email`, `avatarUrl`), including a fresh
+    96-bit IV and a 128-bit authentication tag. The display name is limited to 100 code points; the avatar is omitted
+    if the full cookie would exceed 4096 bytes.
+  - **Binding:** authenticated additional data includes the local `userId`, so the cookie is ignored next to another
+    user's session; a missing, malformed, or forged cookie yields null display details, never an error.
+  - **Lifecycle:** set on every successful callback (a deletion cookie when no usable display details are available);
+    `Max-Age` = absolute session TTL; deleted on sign-out. Display details refresh only on the next sign-in.
 
   </details>
 
