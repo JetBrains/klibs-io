@@ -7,6 +7,7 @@ import io.klibs.core.user.service.FrontendRedirectService
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.OAuthLoginSettings
 import io.klibs.core.user.service.PkceService
+import io.klibs.core.user.service.UserProfileEncryptionService
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties
 import jakarta.servlet.http.Cookie
 import okhttp3.OkHttpClient
@@ -20,6 +21,8 @@ import org.springframework.http.HttpHeaders
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import java.time.Duration
+import java.util.UUID
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -36,10 +39,12 @@ class HubAuthenticationConfigurationTest {
             OAuthLoginAttemptService::class.java,
             SessionCookieService::class.java,
             LoginCookieService::class.java,
+            UserProfileEncryptionService::class.java,
         )
         .withPropertyValues(
             "klibs.auth.hub.enabled=true",
             "klibs.auth.hmac-secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+            "klibs.auth.profile-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             "klibs.auth.trusted-frontend-origin=https://frontend.example",
             "klibs.auth.session.cookie-name=__Host-test_session",
             "klibs.auth.session.cookie-secure=true",
@@ -119,17 +124,38 @@ class HubAuthenticationConfigurationTest {
     }
 
     @Test
+    fun `Spring wires profile encryption using the configured key`() {
+        uut.run { context ->
+            assertNull(context.startupFailure)
+            val encryption = context.getBean(UserProfileEncryptionService::class.java)
+            val userId = UUID.randomUUID()
+            val profile = "Jane Doe".toByteArray()
+
+            assertContentEquals(profile, encryption.decrypt(userId, encryption.encrypt(userId, profile)))
+        }
+    }
+
+    @Test
+    fun `enabled authentication requires a profile encryption key`() {
+        uut.withPropertyValues("klibs.auth.profile-encryption-key=").run { context ->
+            assertNotNull(context.startupFailure)
+        }
+    }
+
+    @Test
     fun `disabled authentication starts without Hub credentials`() {
         uut.withPropertyValues(
             "klibs.auth.hub.enabled=false",
             "klibs.auth.hub.base-url=",
             "klibs.auth.hub.client-id=",
             "klibs.auth.hub.callback-url=",
+            "klibs.auth.profile-encryption-key=",
         ).run { context ->
             assertNull(context.startupFailure)
             assertEquals(0, context.getBeansOfType(HubAuthenticationProperties::class.java).size)
             assertEquals(0, context.getBeansOfType(OAuthLoginAttemptService::class.java).size)
             assertEquals(0, context.getBeansOfType(LoginCookieService::class.java).size)
+            assertEquals(0, context.getBeansOfType(UserProfileEncryptionService::class.java).size)
         }
     }
 
@@ -150,6 +176,7 @@ class HubAuthenticationConfigurationTest {
                 "spring.profiles.active=local",
                 "klibs.auth.hub.enabled=true",
                 "klibs.auth.hmac-secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+                "klibs.auth.profile-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                 "klibs.auth.trusted-frontend-origin=http://localhost:3000",
             ).run { context ->
                 assertNull(context.startupFailure)

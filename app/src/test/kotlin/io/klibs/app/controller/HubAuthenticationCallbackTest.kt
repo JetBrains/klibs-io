@@ -62,6 +62,9 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
 
     @Test
     fun `a successful callback creates a usable local session and consumes the login cookie`() {
+        server.userInfoResponse = 200 to """
+            {"sub":"hub-user-42","name":"Jane Doe","email":"jane@example.com","picture":"https://example.com/avatar"}
+        """.trimIndent()
         val login = startLogin("/search?q=C%2B%2B")
 
         val response = callback(login)
@@ -90,6 +93,8 @@ class HubAuthenticationCallbackTest : BaseUnitWithDbLayerTest() {
             status { isOk() }
             jsonPath("$.userId") { value(user.id.toString()) }
             jsonPath("$.displayName") { value("Jane Doe") }
+            jsonPath("$.email") { value("jane@example.com") }
+            jsonPath("$.avatarUrl") { value("https://example.com/avatar") }
         }
     }
 

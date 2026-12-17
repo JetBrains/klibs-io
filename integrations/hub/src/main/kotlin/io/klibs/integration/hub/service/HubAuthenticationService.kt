@@ -59,6 +59,8 @@ class HubAuthenticationService(
                 id = requiredText(user, "sub"),
                 // Display only: a missing or malformed name must not fail the login.
                 displayName = optionalText(user, "name") ?: optionalText(user, "preferred_username"),
+                email = optionalText(user, "email"),
+                avatarUrl = optionalText(user, "picture"),
             )
         } catch (exception: Exception) {
             val failure = when (exception) {

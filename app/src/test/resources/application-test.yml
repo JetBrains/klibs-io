@@ -2,6 +2,7 @@ klibs:
   indexing: false
   ai: false
   auth:
+    profile-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     hub:
       base-url: https://hub.example/hub
       client-id: test-klibs-client

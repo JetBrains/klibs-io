@@ -16,4 +16,14 @@ data class CurrentUserResponse(
         nullable = true,
     )
     val displayName: String?,
+
+    @field:Schema(description = "Hub email for display only", example = "jane@example.com", nullable = true)
+    val email: String?,
+
+    @field:Schema(
+        description = "Hub avatar URL; null when unavailable",
+        example = "https://oauth.account.jetbrains.com/api/rest/avatar/example-user",
+        nullable = true,
+    )
+    val avatarUrl: String?,
 )

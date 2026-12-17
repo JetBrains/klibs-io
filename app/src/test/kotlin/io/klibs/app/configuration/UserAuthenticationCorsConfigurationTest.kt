@@ -23,6 +23,7 @@ class UserAuthenticationCorsConfigurationTest {
 
     private fun properties(origin: String) = UserAuthenticationProperties(
         hmacSecret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        profileEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         trustedFrontendOrigin = origin,
         session = UserAuthenticationProperties.Session(
             idleTtl = Duration.ofDays(30),

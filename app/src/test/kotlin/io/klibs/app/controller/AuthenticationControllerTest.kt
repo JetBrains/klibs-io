@@ -79,10 +79,14 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
     }
 
     @Test
-    fun `current-user returns the display name signed for the same user`() {
+    fun `current-user returns the encrypted display profile bound to the same user`() {
         val user = userService.findOrCreate(IDENTITY)
         val session = userSessionService.createSession(user)
-        val profileCookie = profileCookie(profileCookieService.createProfileCookie(user.id, "Jane Doe 👩‍💻"))
+        val profileCookie = profileCookie(
+            profileCookieService.createProfileCookie(
+                user.id, "Jane Doe 👩‍💻", "jane@example.com", "https://example.com/avatar",
+            ),
+        )
 
         mockMvc.get("/auth/current-user") {
             cookie(Cookie(SESSION_COOKIE_NAME, session.token), profileCookie)
@@ -90,11 +94,13 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             status { isOk() }
             jsonPath("$.userId") { value(user.id.toString()) }
             jsonPath("$.displayName") { value("Jane Doe 👩‍💻") }
+            jsonPath("$.email") { value("jane@example.com") }
+            jsonPath("$.avatarUrl") { value("https://example.com/avatar") }
         }
     }
 
     @Test
-    fun `current-user ignores a display name signed for another user`() {
+    fun `current-user ignores an encrypted display profile bound to another user`() {
         val user = userService.findOrCreate(IDENTITY)
         val session = userSessionService.createSession(user)
         val otherUser = userService.findOrCreate(OTHER_IDENTITY)
@@ -109,8 +115,8 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "no-separator", "TWFsbG9yeQ.", ".signature", "TWFsbG9yeQ.forged-signature"])
-    fun `current-user ignores a malformed or forged profile cookie`(value: String) {
+    @ValueSource(strings = ["v2:", "v2:not-base64!", "v2:AA", "v2:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"])
+    fun `current-user ignores a malformed or forged encrypted profile cookie`(value: String) {
         val user = userService.findOrCreate(IDENTITY)
         val session = userSessionService.createSession(user)
 
@@ -118,7 +124,10 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             cookie(Cookie(SESSION_COOKIE_NAME, session.token), Cookie(PROFILE_COOKIE_NAME, value))
         }.andExpect {
             status { isOk() }
+            jsonPath("$.userId") { value(user.id.toString()) }
             jsonPath("$.displayName") { value(null) }
+            jsonPath("$.email") { value(null) }
+            jsonPath("$.avatarUrl") { value(null) }
         }
     }
 

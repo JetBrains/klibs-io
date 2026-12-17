@@ -1,5 +1,6 @@
 package io.klibs.app.controller
 
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.klibs.app.configuration.properties.UserAuthenticationProperties
 import io.klibs.app.service.LoginCookieService
 import io.klibs.app.service.ProfileCookieService
@@ -14,6 +15,7 @@ import io.klibs.core.user.service.FrontendRedirectService
 import io.klibs.core.user.service.OAuthLoginAttemptService
 import io.klibs.core.user.service.OAuthLoginSettings
 import io.klibs.core.user.service.PkceService
+import io.klibs.core.user.service.UserProfileEncryptionService
 import io.klibs.core.user.service.UserService
 import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.dto.HubUserDTO
@@ -36,6 +38,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import javax.crypto.spec.SecretKeySpec
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -45,6 +48,7 @@ class HubAuthenticationFailureTest {
     private val settings = OAuthLoginSettings(Duration.ofMinutes(10), "https://frontend.example")
     private val properties = UserAuthenticationProperties(
         hmacSecret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        profileEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         trustedFrontendOrigin = settings.trustedFrontendOrigin,
         session = UserAuthenticationProperties.Session(
             idleTtl = Duration.ofDays(30),
@@ -62,7 +66,10 @@ class HubAuthenticationFailureTest {
     )
     private val sessionCookieService = SessionCookieService(properties)
     private val cookieService = LoginCookieService(properties, settings, attemptService, sessionCookieService)
-    private val profileCookieService = ProfileCookieService(properties, hashingService, sessionCookieService)
+    private val profileCookieService = ProfileCookieService(
+        properties, sessionCookieService, jacksonObjectMapper(),
+        UserProfileEncryptionService(SecretKeySpec(ByteArray(32), "AES")),
+    )
     private val hubAuthenticationService = mockk<HubAuthenticationService>()
     private val userService = mockk<UserService>()
     private val userSessionService = mockk<UserSessionService>()

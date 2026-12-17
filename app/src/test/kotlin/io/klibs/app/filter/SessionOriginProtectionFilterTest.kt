@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 class SessionOriginProtectionFilterTest {
     private val properties = UserAuthenticationProperties(
         hmacSecret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        profileEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         trustedFrontendOrigin = TRUSTED_ORIGIN,
         session = UserAuthenticationProperties.Session(
             idleTtl = Duration.ofDays(30),

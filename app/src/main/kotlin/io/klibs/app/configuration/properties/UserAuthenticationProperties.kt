@@ -16,6 +16,12 @@ data class UserAuthenticationProperties(
     @field:NotBlank(message = "KLIBS_AUTH_HMAC_SECRET must be configured when Hub authentication is enabled")
     val hmacSecret: String,
 
+    /** Independent Base64-encoded AES-256 key; changing it invalidates display profiles, not local sessions. */
+    @field:NotBlank(
+        message = "KLIBS_AUTH_PROFILE_ENCRYPTION_KEY must be configured when Hub authentication is enabled",
+    )
+    val profileEncryptionKey: String,
+
     /** Exact frontend origin allowed for credentialed CORS and session-protected writes. */
     @field:NotBlank(message = "KLIBS_AUTH_TRUSTED_FRONTEND_ORIGIN must be configured when Hub authentication is enabled")
     val trustedFrontendOrigin: String,
@@ -23,6 +29,8 @@ data class UserAuthenticationProperties(
     @field:Valid
     val session: Session,
 ) {
+    override fun toString(): String = "UserAuthenticationProperties(<redacted>)"
+
     data class Session(
         /** Session expires after this much inactivity; accepted activity may extend it up to the absolute TTL. */
         val idleTtl: Duration,

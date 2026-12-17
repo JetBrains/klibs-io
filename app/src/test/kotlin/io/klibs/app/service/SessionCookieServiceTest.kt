@@ -116,6 +116,7 @@ class SessionCookieServiceTest {
         SessionCookieService(
             UserAuthenticationProperties(
                 hmacSecret = ENCODED_HMAC_SECRET,
+                profileEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                 trustedFrontendOrigin = TRUSTED_ORIGIN,
                 session = sessionProperties,
             ),

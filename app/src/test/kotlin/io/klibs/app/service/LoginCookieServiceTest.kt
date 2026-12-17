@@ -213,6 +213,7 @@ class LoginCookieServiceTest {
     ): LoginCookieService {
         val properties = UserAuthenticationProperties(
             hmacSecret = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+            profileEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             trustedFrontendOrigin = settings.trustedFrontendOrigin,
             session = UserAuthenticationProperties.Session(
                 idleTtl = Duration.ofDays(30),
