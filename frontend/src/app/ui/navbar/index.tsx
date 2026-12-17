@@ -171,6 +171,8 @@ export default function Navbar() {
                                 <SlackIcon/>
                             </Link>
 
+                            {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
+
                             <Button
                                 className={cn(styles.navItem, styles.menuButton)}
                                 onClick={handleSidebarOpen}
@@ -179,8 +181,6 @@ export default function Navbar() {
                                 mode={"clear"}
                                 data-testid="mobile-menu-button"
                             />
-
-                            {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
 
                             <KotlinEcosystemDropdown/>
                         </div>
@@ -197,6 +197,8 @@ export default function Navbar() {
                                     value={searchQuery}
                                     className={cn("d-none d-md-flex mr-16", styles.searchWrapper)}
                                 />
+                                {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
+
                                 {/*Desktop Trigger*/}
                                 <DropdownMenu
                                     isOpen={isOpen}
@@ -250,8 +252,6 @@ export default function Navbar() {
                                     icon={<HamburgerIcon/>}
                                     mode={"clear"}
                                 />
-
-                                {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
 
                                 <KotlinEcosystemDropdown/>
                             </div>
