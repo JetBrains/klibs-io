@@ -1,10 +1,14 @@
 package io.klibs.core.project.service
 
 import io.klibs.core.project.dto.AllowedTag
+import io.klibs.core.project.dto.AllowedTagsPageDto
+import io.klibs.core.project.entity.AllowedTagEntity
 import io.klibs.core.project.mapper.AllowedTagMapper
 import io.klibs.core.project.repository.AllowedProjectTagsRepository
 import io.klibs.core.project.repository.TagRepository
 import io.klibs.core.project.tags.TagStatisticsDTO
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -21,6 +25,12 @@ class TagService(
 
     fun getAllowedProjectTags(): List<AllowedTag> {
         return allowedTagMapper.mapEntityListToDtoList(allowedProjectTagsRepository.findAll())
+    }
+
+    fun getAllowedProjectTagsPage(page: Int, pageSize: Int): AllowedTagsPageDto {
+        val pageRequest = PageRequest.of(page - 1, pageSize, Sort.by(AllowedTagEntity::name.name))
+        val tagsPage = allowedProjectTagsRepository.findAll(pageRequest)
+        return AllowedTagsPageDto(allowedTagMapper.mapEntityListToDtoList(tagsPage.content), tagsPage.hasNext())
     }
 
     fun createAllowedTag(allowedTag: AllowedTag): AllowedTag {

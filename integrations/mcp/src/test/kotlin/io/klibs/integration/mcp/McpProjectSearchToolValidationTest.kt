@@ -2,12 +2,15 @@ package io.klibs.integration.mcp
 
 import io.klibs.core.pckg.model.TargetGroup
 import io.klibs.core.pckg.service.PackageService
+import io.klibs.core.project.service.TagService
 import io.klibs.core.search.dto.validation.SearchLimits.MAX_QUERY_LENGTH
+import io.klibs.core.search.dto.validation.SearchLimits.MAX_TAGS
 import io.klibs.core.search.repository.ProjectSearchRepository
 import io.klibs.core.search.service.SearchService
 import io.klibs.integration.mcp.mapper.McpToolMapper
 import io.klibs.integration.mcp.service.MAX_PACKAGES_PER_PROJECT
 import io.klibs.integration.mcp.service.McpProjectSearchService
+import io.klibs.integration.mcp.service.McpProjectTagService
 import io.klibs.integration.mcp.tool.McpProjectSearchTool
 import io.mockk.clearMocks
 import io.mockk.every
@@ -52,6 +55,18 @@ class McpProjectSearchToolValidationTest {
     @Test
     fun `rejects oversized query without executing the search`() {
         assertThrows<ConstraintViolationException> { uut.searchProjects(query = "y".repeat(MAX_QUERY_LENGTH + 1)) }
+        assertSearchNotExecuted()
+    }
+
+    @Test
+    fun `accepts submitted tags at the limit including duplicates`() {
+        assertDoesNotThrow { uut.searchProjects(tags = List(MAX_TAGS) { "compose" }) }
+        verify(exactly = 1) { projectSearchRepository.find(any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `rejects submitted tags above the limit before deduplication`() {
+        assertThrows<ConstraintViolationException> { uut.searchProjects(tags = List(MAX_TAGS + 1) { "compose" }) }
         assertSearchNotExecuted()
     }
 
@@ -102,8 +117,12 @@ class McpProjectSearchToolValidationTest {
         )
 
         @Bean
-        fun mcpProjectSearchService(searchService: SearchService) =
-            McpProjectSearchService(searchService, mockk<PackageService>())
+        fun mcpProjectSearchService(searchService: SearchService): McpProjectSearchService {
+            val tags = mockk<TagService> {
+                every { getAllowedProjectTags() } returns listOf(allowedTag("compose"))
+            }
+            return McpProjectSearchService(searchService, mockk<PackageService>(), McpProjectTagService(tags))
+        }
 
         @Bean
         fun mcpProjectSearchTool(mcpProjectSearchService: McpProjectSearchService) =

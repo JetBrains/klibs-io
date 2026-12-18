@@ -1,15 +1,12 @@
 package io.klibs.integration.mcp
 
-import io.klibs.core.owner.ScmOwnerType
-import io.klibs.core.pckg.model.PackageOverview
-import io.klibs.core.pckg.model.PackagePlatform
-import io.klibs.core.pckg.model.PackageTarget
 import io.klibs.core.pckg.service.PackageService
-import io.klibs.core.search.dto.repository.SearchProjectResult
 import io.klibs.core.search.service.SearchService
 import io.klibs.integration.mcp.service.McpProjectSearchService
+import io.klibs.integration.mcp.service.McpProjectTagService
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -19,7 +16,10 @@ class McpProjectSearchServiceTest {
 
     private val searchService = mockk<SearchService>()
     private val packageService = mockk<PackageService>()
-    private val uut = McpProjectSearchService(searchService, packageService)
+    private val mcpProjectTagService = mockk<McpProjectTagService> {
+        every { resolveTags(emptyList()) } returns emptyList()
+    }
+    private val uut = McpProjectSearchService(searchService, packageService, mcpProjectTagService)
 
     @Test
     fun `searchProjects returns projects with packages`() {
@@ -72,6 +72,20 @@ class McpProjectSearchServiceTest {
         )
 
         assertTrue(result.projects.isEmpty())
+    }
+
+    @Test
+    fun `searchProjects searches by resolved tags`() {
+        every { mcpProjectTagService.resolveTags(listOf("COMPOSE")) } returns listOf("compose")
+        every {
+            searchService.search(any(), any(), any(), any(), any(), listOf("compose"), any(), any())
+        } returns emptyList()
+
+        uut.mcpProjectSearch(query = null, targetFilters = emptyList(), tags = listOf("COMPOSE"))
+
+        verify(exactly = 1) {
+            searchService.search(any(), any(), any(), any(), any(), listOf("compose"), any(), any())
+        }
     }
 
     @Test
@@ -143,45 +157,4 @@ class McpProjectSearchServiceTest {
         assertEquals(listOf("popular", "newer-niche", "old-niche"), result.projects[0].packages.map { it.artifactId })
     }
 
-    private fun createSearchProjectResult(
-        id: Int = 1,
-        name: String = "test-project",
-        ownerLogin: String = "test-owner",
-    ) = SearchProjectResult(
-        id = id,
-        name = name,
-        repoName = name,
-        description = "Test project",
-        vcsStars = 100,
-        ownerType = ScmOwnerType.ORGANIZATION,
-        ownerLogin = ownerLogin,
-        licenseName = "Apache-2.0",
-        latestVersion = "1.0.0",
-        latestVersionPublishedAt = Instant.now(),
-        createdAt = Instant.EPOCH,
-        lastActivityAt = Instant.EPOCH,
-        targets = emptyList(),
-        tags = emptyList(),
-        markers = emptyList()
-    )
-
-    private fun createPackageOverview(
-        groupId: String,
-        artifactId: String,
-        version: String,
-        latestStableVersion: String? = version,
-        description: String? = "Test package",
-        dependentCount: Int = 0,
-        releasedAt: Instant = Instant.now()
-    ) = PackageOverview(
-        id = 1L,
-        groupId = groupId,
-        artifactId = artifactId,
-        version = version,
-        latestStableVersion = latestStableVersion,
-        releasedAt = releasedAt,
-        description = description,
-        dependentCount = dependentCount,
-        targets = listOf(PackageTarget(PackagePlatform.COMMON, null))
-    )
 }

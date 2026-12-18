@@ -4,8 +4,10 @@ import io.klibs.core.pckg.model.PackageDetails
 import io.klibs.core.pckg.model.PackageOverview
 import io.klibs.integration.mcp.dto.api.PackageLatestVersionResponse
 import io.klibs.integration.mcp.dto.api.ProjectSearchResponse
+import io.klibs.integration.mcp.dto.api.ProjectTagsResponse
 import io.klibs.integration.mcp.dto.service.McpPackageLatestVersionResultDto
 import io.klibs.integration.mcp.dto.service.McpProjectSearchResultDto
+import io.klibs.integration.mcp.dto.service.McpProjectTagsPageDto
 import org.springframework.stereotype.Component
 import tech.mappie.api.ObjectMappie
 import tech.mappie.api.builtin.collections.IterableToListMapper
@@ -18,6 +20,9 @@ class McpToolMapper {
 
     fun mapToProjectSearchResponse(serviceResponse: McpProjectSearchResultDto): ProjectSearchResponse =
         ProjectSearchResponseMapper.map(serviceResponse)
+
+    fun mapToProjectTagsResponse(tagsPage: McpProjectTagsPageDto): ProjectTagsResponse =
+        ProjectTagsResponseMapper.map(tagsPage)
 
 }
 
@@ -48,6 +53,7 @@ private object ProjectInfoMapper :
         to::projectAuthor fromProperty from.project::ownerLogin
         to::description fromProperty from.project::description
         to::targets fromProperty from.project::targets
+        to::tags fromProperty from.project::tags
         to::packages fromProperty from::packages via IterableToListMapper(ProjectPackageMapper)
         to::totalPackages fromProperty from::totalPackages
     }
@@ -59,3 +65,12 @@ private object ProjectSearchResponseMapper : ObjectMappie<McpProjectSearchResult
         to::projects fromProperty from::projects via IterableToListMapper(ProjectInfoMapper)
     }
 }
+
+private object ProjectTagsResponseMapper : ObjectMappie<McpProjectTagsPageDto, ProjectTagsResponse>() {
+
+    override fun map(from: McpProjectTagsPageDto): ProjectTagsResponse = mapping {
+        to::tags fromProperty from::tags transform { it.joinToString(TAGS_SEPARATOR) }
+    }
+}
+
+private const val TAGS_SEPARATOR = " "
