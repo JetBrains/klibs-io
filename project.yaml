@@ -9,9 +9,11 @@ modules:
   - core/scm-repository
   - core/search
   - core/storage
+  - core/user
   - e2e
   - integrations/ai
   - integrations/github
+  - integrations/hub
   - integrations/maven
   - integrations/mcp
 

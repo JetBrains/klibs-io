@@ -12,6 +12,7 @@ export interface ProjectSearchResults {
 	targetGroups: TargetGroups;
 	tags: string[];
 	markers: string[];
+	dependentCount: number;
 }
 
 export interface ProjectDetails extends ProjectSearchResults {
@@ -52,7 +53,6 @@ export interface CompareProjectResponse extends ProjectReference {
 }
 
 export interface PackageSearchResults {
-	id: number;
 	groupId: string;
 	artifactId: string;
 	description: string | null;
@@ -403,6 +403,7 @@ export interface TagsStatsItem {
 
 export interface Category {
 	name: string;
+	subtitle?: string | null;
 	markers: string[];
 }
 
@@ -422,4 +423,11 @@ export const kFormatter = (num: number) : string => {
 	} else {
 		return "" + num;
 	}
+}
+
+export interface CurrentUser {
+	userId: string;
+	displayName: string | null;
+	email: string | null;
+	avatarUrl: string | null;
 }

@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 import { searchPackages, searchProjects } from '@/app/api';
 import { homeCategories, networkingProjects, serializationPackages } from '@/test/fixtures';
@@ -9,6 +9,12 @@ import PageContent from './page-content';
 
 vi.mock('@/app/api', () => import('@/test/api'));
 vi.mock('@/app/ui/grant-winner-banner/background-squares', () => ({ BackgroundSquares: () => null }));
+
+beforeEach(() => {
+    // Search result cards render the latest release date relative to now
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(2025, 2, 1));
+});
 
 const renderHome = async (search: string) => {
     const categoryWithProjects = homeCategories();
@@ -26,6 +32,8 @@ const renderHome = async (search: string) => {
 test('home page categories view without search filters', async () => {
     await renderHome('');
 
+    await expect.element(page.getByTestId('category-section-jetbrains-and-google')).toBeVisible();
+    await expect.element(page.getByText('Essential libraries from the JetBrains and Google ecosystem')).toBeVisible();
     await expect.element(page.getByText('serialization', { exact: false }).first()).toBeVisible();
     await expect.element(page.getByTestId('category-section-networking')).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'Apollo Kotlin' })).toBeVisible();
@@ -63,5 +71,5 @@ test('home page category view', async () => {
     await renderHome('category=networking');
 
     await expect.element(page.getByRole('heading', { name: 'Ktorfit' })).toBeVisible();
-    await expect.element(page.getByTestId('category-clear-tag')).toHaveTextContent(/networking/i);
+    await expect.element(page.getByTestId('category-clear-tag')).toMatchTextContent(/networking/i);
 });

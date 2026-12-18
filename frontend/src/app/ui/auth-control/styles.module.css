@@ -1,0 +1,63 @@
+.control.control,
+.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    flex-shrink: 0;
+    color: #b8b8ba;
+    text-decoration: none;
+}
+
+.toast {
+    --rs-theme-dark: 1;
+    position: fixed;
+    right: 16px;
+    bottom: 8px;
+    z-index: 1002;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    min-height: 44px;
+    padding: 12px;
+
+    background: #2b2d30;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px #0005, 0 1px 2px #0006;
+}
+
+.toastIcon {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: #e37774;
+}
+
+.toastMessage {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.closeButton.closeButton {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    margin: -8px;
+    padding: 8px;
+    flex-shrink: 0;
+    background: transparent;
+    color: #9da0a8;
+}

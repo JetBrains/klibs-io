@@ -1,6 +1,7 @@
 import {
     CategoryWithProjects,
     CompareProjectResponse,
+    CurrentUser,
     OwnerAuthor,
     OwnerOrganization,
     PackageDetails,
@@ -29,6 +30,7 @@ export const projectSearchResult = (
     targetGroups: { JVM: ['11', '17'] },
     tags: ['functional-programming'],
     markers: [],
+    dependentCount: 100,
     ...overrides,
 });
 
@@ -54,7 +56,6 @@ export const projectDetails = (overrides: Partial<ProjectDetails> = {}): Project
 export const packageSearchResult = (
     overrides: Partial<PackageSearchResults> = {},
 ): PackageSearchResults => ({
-    id: 1,
     groupId: 'io.arrow-kt',
     artifactId: 'arrow-core',
     description: 'Functional companion to Kotlin standard library',
@@ -164,14 +165,27 @@ export const networkingProjects = (): ProjectSearchResults[] => [
     }),
 ];
 
+export const ecosystemProjects = (): ProjectSearchResults[] => [
+    projectSearchResult({ id: 101, name: 'kotlinx.coroutines', ownerLogin: 'Kotlin' }),
+    projectSearchResult({ id: 102, name: 'compose-multiplatform', ownerLogin: 'JetBrains' }),
+    projectSearchResult({ id: 103, name: 'Room', ownerLogin: 'androidx' }),
+];
+
 export const homeCategories = (): CategoryWithProjects[] => [
-    { category: { name: 'Grant winners', markers: [] }, projects: [] },
-    { category: { name: 'Networking', markers: [] }, projects: networkingProjects() },
+    {
+        category: {
+            name: 'JetBrains and Google',
+            subtitle: 'Essential libraries from the JetBrains and Google ecosystem',
+            markers: ['JetBrains and Google'],
+        },
+        projects: ecosystemProjects(),
+    },
+    { category: { name: 'Grant winners', markers: ['GRANT_WINNER_2024'] }, projects: [] },
+    { category: { name: 'Networking', markers: ['NETWORKING'] }, projects: networkingProjects() },
 ];
 
 export const serializationPackages = (): PackageSearchResults[] => [
     packageSearchResult({
-        id: 1,
         artifactId: 'kotlinx-serialization-json',
         groupId: 'org.jetbrains.kotlinx',
         ownerLogin: 'Kotlin',
@@ -179,7 +193,6 @@ export const serializationPackages = (): PackageSearchResults[] => [
         scmLink: 'https://github.com/Kotlin/kotlinx.serialization',
     }),
     packageSearchResult({
-        id: 2,
         artifactId: 'kotlinx-serialization-cbor',
         groupId: 'org.jetbrains.kotlinx',
         ownerLogin: 'Kotlin',
@@ -187,7 +200,6 @@ export const serializationPackages = (): PackageSearchResults[] => [
         scmLink: 'https://github.com/Kotlin/kotlinx.serialization',
     }),
     packageSearchResult({
-        id: 3,
         artifactId: 'kaml',
         groupId: 'com.charleskorn.kaml',
         ownerLogin: 'charleskorn',
@@ -365,3 +377,11 @@ export const comparedProjects = (): CompareProjectResponse[] => [
         kotlinVersion: null,
     }),
 ];
+
+export const currentUser = (overrides: Partial<CurrentUser> = {}): CurrentUser => ({
+    userId: '7b0c4f5e-1f9a-4d3c-9a57-0f3e2b1c8d4a',
+    displayName: 'Jane Doe',
+    email: 'jane@example.com',
+    avatarUrl: null,
+    ...overrides,
+});

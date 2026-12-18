@@ -1,6 +1,12 @@
 klibs:
   indexing: false
   ai: false
+  auth:
+    profile-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    hub:
+      base-url: https://hub.example/hub
+      client-id: test-klibs-client
+      callback-url: https://api.example/auth/hub/callback
   integration:
     github:
       personal-access-token: test

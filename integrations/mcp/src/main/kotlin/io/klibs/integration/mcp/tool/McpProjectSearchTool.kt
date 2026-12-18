@@ -1,11 +1,11 @@
 package io.klibs.integration.mcp.tool
 
-import io.klibs.core.pckg.model.PackagePlatform
 import io.klibs.core.pckg.model.TargetGroup
-import io.klibs.core.search.dto.validation.validateTargetGroupFilters
+import io.klibs.core.search.dto.validation.SearchLimits.MAX_QUERY_LENGTH
 import io.klibs.integration.mcp.dto.api.ProjectSearchResponse
 import io.klibs.integration.mcp.mapper.McpToolMapper
 import io.klibs.integration.mcp.service.DEFAULT_MAX_PACKAGES_PER_PROJECT
+import io.klibs.integration.mcp.service.MAX_PACKAGES_PER_PROJECT
 import io.klibs.integration.mcp.service.McpProjectSearchService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -42,19 +42,16 @@ class McpProjectSearchTool(
             - projectName: Name of the project
             - projectAuthor: Owner/author login
             - description: Short summary of what the project does, or null if unavailable
-            - platforms: List of supported platforms
             - targets: List of supported targets
             - packages: The project's packages (newest first), capped at maxPackagesPerProject, each with groupId, artifactId, latestVersion, latestStableVersion (or null if the package has no stable release), and description
             - totalPackages: Total number of packages the project publishes (may exceed the returned count; raise maxPackagesPerProject to retrieve more)"""
     )
     fun searchProjects(
-        @ToolParam(description = "Free text search keywords (e.g. 'serialization', 'state machine', 'compose ui').")
-        query: String? = null,
         @ToolParam(
-            description = "List of platform filters. Allowed values: common, jvm, androidJvm, native, wasm, js.",
-            required = false
+            description = "Free text search keywords (e.g. 'serialization', 'state machine', 'compose ui'). " +
+                    "At most $MAX_QUERY_LENGTH characters."
         )
-        platforms: List<String>? = emptyList(),
+        query: String? = null,
         @ToolParam(
             description = "List of target-group maps. Groups within the same map are combined with OR; " +
                     "separate maps in the list are combined with AND. " +
@@ -66,22 +63,18 @@ class McpProjectSearchTool(
         )
         targetGroupFilters: List<Map<TargetGroup, Set<String>>>? = emptyList(),
         @ToolParam(
-            description = "Maximum number of packages to return per project (newest first). Defaults to 10. " +
+            description = "Maximum number of packages to return per project (newest first), " +
+                    "between 1 and $MAX_PACKAGES_PER_PROJECT. Defaults to $DEFAULT_MAX_PACKAGES_PER_PROJECT. " +
                     "Increase only when a project's totalPackages exceeds the returned count and you need more artifacts.",
             required = false
         )
         maxPackagesPerProject: Int? = null,
     ): ProjectSearchResponse {
-        logger.info("MCP: Searching for projects with query: $query, platforms: $platforms, targetFilters: $targetGroupFilters")
-
-        validateTargetGroupFilters(targetGroupFilters)?.let { throw IllegalArgumentException(it) }
-
-        val parsedPlatforms =
-            platforms?.map { PackagePlatform.findBySerializableName(it) }.orEmpty()
+        logger.info("MCP: Searching for projects with query: $query, targetFilters: $targetGroupFilters")
 
         val maxPackages = maxPackagesPerProject ?: DEFAULT_MAX_PACKAGES_PER_PROJECT
 
-        return mcpProjectSearchService.mcpProjectSearch(query, parsedPlatforms, targetGroupFilters.orEmpty(), maxPackages)
+        return mcpProjectSearchService.mcpProjectSearch(query, targetGroupFilters.orEmpty(), maxPackages)
             .let { mcpToolMapper.mapToProjectSearchResponse(it) }
     }
 }

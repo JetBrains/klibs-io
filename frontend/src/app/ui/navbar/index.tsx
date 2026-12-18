@@ -27,7 +27,8 @@ import {KotlinEcosystemDropdown} from "@/app/ui/kotlin-ecosystem-dropdown/kotlin
 import {KotlinEcosystemMobileMenu} from "@/app/ui/kotlin-ecosystem-dropdown/kotlin-ecosystem-mobile-menu";
 
 import {trackEvent, GAEvent} from "@/app/analytics";
-import {HOME_RESET_EVENT} from "@/app/constants";
+import {AUTH_ENABLED, HOME_RESET_EVENT} from "@/app/constants";
+import AuthControl from "@/app/ui/auth-control";
 
 const ISSUES_LINK = "https://github.com/JetBrains/klibs-io-issue-management/issues/new/choose"
 
@@ -170,6 +171,8 @@ export default function Navbar() {
                                 <SlackIcon/>
                             </Link>
 
+                            {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
+
                             <Button
                                 className={cn(styles.navItem, styles.menuButton)}
                                 onClick={handleSidebarOpen}
@@ -194,6 +197,8 @@ export default function Navbar() {
                                     value={searchQuery}
                                     className={cn("d-none d-md-flex mr-16", styles.searchWrapper)}
                                 />
+                                {AUTH_ENABLED && <AuthControl className={styles.navItem}/>}
+
                                 {/*Desktop Trigger*/}
                                 <DropdownMenu
                                     isOpen={isOpen}
