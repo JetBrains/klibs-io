@@ -65,7 +65,8 @@ describe('TrendingResults', () => {
         expect(await screen.findByText('Project 10')).toBeVisible();
         expect(getTrending).toHaveBeenLastCalledWith(1, 10);
 
-        act(() => MockIntersectionObserver.instances.at(-1)!.trigger());
+        await waitFor(() => expect(MockIntersectionObserver.instances.length).toBeGreaterThan(0));
+        await act(async () => MockIntersectionObserver.instances.at(-1)!.trigger());
 
         expect(await screen.findByText('Project 13')).toBeVisible();
         expect(getTrending).toHaveBeenLastCalledWith(2, 10);
