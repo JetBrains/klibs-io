@@ -222,6 +222,21 @@ describe('AuthControl', () => {
         expect(link).toHaveAttribute('href', signInUrl('/search?q=C%2B%2B#results'));
     });
 
+    test('opens with the mouse without focusing Log out, then supports opening with the keyboard', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+        render(<AuthControl/>);
+        const trigger = await screen.findByRole('button', {name: 'Account menu'});
+
+        await userEvent.click(trigger);
+        expect(screen.getByRole('menuitem', {name: 'Log out'})).not.toHaveFocus();
+
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(trigger).toHaveFocus());
+        await userEvent.keyboard('{Enter}');
+
+        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveFocus());
+    });
+
     test.each(['{Enter}', ' '])('focuses Log out when the account menu is opened with %s', async key => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         render(<AuthControl/>);

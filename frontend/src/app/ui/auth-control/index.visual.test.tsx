@@ -54,6 +54,15 @@ test('navbar on an inner page for a signed-in user', async () => {
     await expect.element(page.getByRole('menu', {name: 'Account menu'})).toHaveStyle({
         'list-style-type': 'none', margin: '0px', padding: '0px',
     });
+
+    const accountButton = page.getByRole('button', {name: 'Account menu'});
+    await accountButton.hover();
+    await expect.element(accountButton).toHaveStyle({
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        boxShadow: 'rgb(255, 255, 255) 0px -2px 0px 0px inset',
+    });
+    await page.getByText('Jane Doe').hover();
+    await expect.element(accountButton).toHaveStyle({backgroundColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none'});
 });
 
 test.each([320, 390, 430])('account control reuses the mobile navbar hover (%s px)', async width => {
@@ -95,9 +104,14 @@ test.each([320, 390, 430])('account menu on a phone (%s px)', async width => {
 
     await expect.element(page.getByText('jane@example.com')).toBeVisible();
     await expect.element(page.getByRole('button', {name: 'Account menu'})).toHaveTextContent('JD');
-    await expect.element(page.getByRole('menuitem', {name: 'Log out'})).toHaveStyle({
+    const logout = page.getByRole('menuitem', {name: 'Log out'});
+    await expect.element(logout).toHaveStyle({backgroundColor: 'rgba(0, 0, 0, 0)'});
+    await logout.hover();
+    await expect.element(logout).toHaveStyle({
         backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'rgb(255, 255, 255)',
     });
+    await page.getByText('Jane Doe').hover();
+    await expect.element(logout).toHaveStyle({backgroundColor: 'rgba(0, 0, 0, 0)'});
     await expect.element(page.getByRole('menuitem', {name: 'Log out'})).toBeVisible();
     expectWithinViewport(page.getByRole('menu', {name: 'Account menu'}).element());
 });

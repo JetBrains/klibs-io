@@ -14,10 +14,6 @@
     background: transparent;
 }
 
-.trigger.open {
-    background: var(--w5);
-}
-
 .avatar {
     width: 24px;
     height: 24px;
@@ -75,7 +71,12 @@
     overflow-wrap: anywhere;
 }
 
-.item.item > [role="menuitem"]:is(:hover, :focus, :active) {
+.item.item > [role="menuitem"]:focus {
+    background: transparent;
+    color: #b8b8ba;
+}
+
+.item.item > [role="menuitem"]:is(:hover, :focus-visible, :active) {
     background: var(--w5);
     color: #fff;
 }
