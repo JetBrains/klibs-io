@@ -28,17 +28,21 @@
     min-height: 44px;
     padding: 12px;
 
-    background: #27282C;
-    color: #FFFFFF;
+    background: #2b2d30;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
     border-radius: 8px;
-    box-shadow: 0 2px 8px #0003, 0 1px 2px #0003;
+    box-shadow: 0 2px 8px #0005, 0 1px 2px #0006;
 }
 
 .toastIcon {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
     flex-shrink: 0;
-    color: #db5860;
+    color: #e37774;
 }
 
 .toastMessage {
@@ -47,8 +51,13 @@
     overflow-wrap: anywhere;
 }
 
-.closeButton {
+.closeButton.closeButton {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    margin: -8px;
+    padding: 8px;
     flex-shrink: 0;
     background: transparent;
-    color: #b8b8ba;
+    color: #9da0a8;
 }

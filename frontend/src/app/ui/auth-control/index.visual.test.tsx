@@ -56,6 +56,25 @@ test('navbar on an inner page for a signed-in user', async () => {
     });
 });
 
+test.each([320, 390, 430])('account control reuses the mobile navbar hover (%s px)', async width => {
+    await page.viewport(width, 844);
+    await renderNavbar('/');
+    const signIn = page.getByRole('link', {name: 'Sign in'});
+    await expect.element(signIn).toBeVisible();
+    const menuButton = page.getByTestId('mobile-menu-button');
+    const header = page.getByRole('navigation', {name: 'main navigation'}).element().getBoundingClientRect();
+    const accountBounds = signIn.element().getBoundingClientRect();
+    expect(accountBounds.top).toBeGreaterThanOrEqual(header.top);
+    expect(accountBounds.bottom).toBeLessThanOrEqual(header.bottom);
+
+    await menuButton.hover();
+    const menuHover = getComputedStyle(menuButton.element());
+    const backgroundColor = menuHover.backgroundColor;
+    const boxShadow = menuHover.boxShadow;
+    await signIn.hover();
+    await expect.element(signIn).toHaveStyle({backgroundColor, boxShadow});
+});
+
 test.each([320, 390, 430])('sign-in failure notification on a phone (%s px)', async width => {
     window.history.replaceState(null, '', '/?signInError=failed');
     await page.viewport(width, 844);
@@ -64,6 +83,7 @@ test.each([320, 390, 430])('sign-in failure notification on a phone (%s px)', as
     const alert = page.getByRole('alert');
     await expect.element(alert).toHaveTextContent('Sign-in failed. Please try again.');
     expectWithinViewport(alert.element());
+    await expect.element(alert).toHaveStyle({borderRadius: '8px', backgroundColor: 'rgb(43, 45, 48)'});
 });
 
 test.each([320, 390, 430])('account menu on a phone (%s px)', async width => {
@@ -74,6 +94,10 @@ test.each([320, 390, 430])('account menu on a phone (%s px)', async width => {
     await page.getByRole('button', {name: 'Account menu'}).click();
 
     await expect.element(page.getByText('jane@example.com')).toBeVisible();
+    await expect.element(page.getByRole('button', {name: 'Account menu'})).toHaveTextContent('JD');
+    await expect.element(page.getByRole('menuitem', {name: 'Log out'})).toHaveStyle({
+        backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'rgb(255, 255, 255)',
+    });
     await expect.element(page.getByRole('menuitem', {name: 'Log out'})).toBeVisible();
     expectWithinViewport(page.getByRole('menu', {name: 'Account menu'}).element());
 });
@@ -90,6 +114,7 @@ test('sign-out failure notification on a phone', async () => {
     const alert = page.getByRole('alert');
     await expect.element(alert).toHaveTextContent('Sign-out failed. Please try again.');
     expectWithinViewport(alert.element());
+    await expect.element(alert).toHaveStyle({borderRadius: '8px', backgroundColor: 'rgb(43, 45, 48)'});
 });
 
 test('navbar shows a non-interactive account indicator after a temporary failure', async () => {

@@ -45,13 +45,13 @@ export default function AuthMenu({user, isSigningOut, onSignOut, className}: Aut
             <Menu className={styles.list} role="menu" aria-label="Account menu" theme="dark" size="s"
                 enableKeyboardNavigation activateFirstItem>
                 <GroupHeader className={styles.profile} text={
-                    <span className={cn(textCn('rs-text-2'), styles.details)}>
+                    <span className={cn(textCn('rs-text-3'), styles.details)}>
                         <strong className={styles.name}>{user.displayName || 'Your account'}</strong>
                         {user.email && <span className={styles.email}>{user.email}</span>}
                     </span>
                 }/>
                 <Divider/>
-                <MenuItem role="menuitem" icon={<ExitIcon/>} onClick={onSignOut} disabled={isSigningOut}
+                <MenuItem className={styles.item} role="menuitem" icon={<ExitIcon/>} onClick={onSignOut} disabled={isSigningOut}
                     aria-disabled={isSigningOut}>
                     {isSigningOut ? 'Logging out…' : 'Log out'}
                 </MenuItem>

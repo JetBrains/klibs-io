@@ -6,18 +6,16 @@
     width: 48px;
     padding: 0;
     border: 0;
-    background: transparent;
     color: #b8b8ba;
     cursor: pointer;
 }
 
-.trigger.open {
-    background: #38393c;
+.trigger {
+    background: transparent;
 }
 
-.trigger.trigger:hover {
-    background: #38393c;
-    box-shadow: none;
+.trigger.open {
+    background: var(--w5);
 }
 
 .avatar {
@@ -31,15 +29,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #ba8eff, #78dfd6);
+    /* Keep the logo's gradient with a smaller warm corner. */
+    background: radial-gradient(
+        114.5485% 114.5485% at 96.677% 4.11089%,
+        #ef4857 0.343514%, #d211ec 42.62%, #7f52ff 100%
+    );
     color: #fff;
     font-size: 11px;
     font-weight: 600;
 }
 
 .menu {
-    --rs-menu-contrast-primary: 1;
-    background: #1c1c1f;
+    background: #1a1a1a;
     color: #b8b8ba;
     border-radius: 0;
     box-shadow: 0 2px 6px #0004;
@@ -53,7 +54,7 @@
 
 .profile {
     height: auto;
-    padding: 16px 12px;
+    padding: 12px 8px;
     text-transform: none;
 }
 
@@ -72,4 +73,9 @@
 .email {
     color: #b8b8ba;
     overflow-wrap: anywhere;
+}
+
+.item.item > [role="menuitem"]:is(:hover, :focus, :active) {
+    background: var(--w5);
+    color: #fff;
 }

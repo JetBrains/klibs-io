@@ -5,7 +5,6 @@ import {usePathname, useSearchParams} from 'next/navigation';
 import React, {MouseEvent, Suspense, useEffect, useState} from 'react';
 import {Button} from '@rescui/button';
 import {CloseIcon, ErrorIcon, PersonIcon} from '@rescui/icons';
-import {textCn} from '@rescui/typography';
 
 import {getSignInUrl} from '@/app/api';
 import AuthMenu from '@/app/ui/auth-menu';
@@ -91,10 +90,10 @@ function AuthControlContent({className}: { className?: string }) {
                     </a>
             )}
             {toast &&
-                <div role="alert" className={cn(textCn('rs-text-2', {hardness: 'hard'}), styles.toast)}>
-                    <ErrorIcon className={styles.toastIcon} aria-hidden="true"/>
+                <div role="alert" className={styles.toast}>
+                    <ErrorIcon size="xs" className={styles.toastIcon} aria-hidden="true"/>
                     <span className={styles.toastMessage}>{toast}</span>
-                    <Button onClick={closeToast} icon={<CloseIcon/>} size="s" mode="clear" theme="dark"
+                    <Button onClick={closeToast} icon={<CloseIcon size="xs"/>} size="s" mode="clear" theme="dark"
                         className={styles.closeButton}
                         aria-label="Close notification"/>
                 </div>
