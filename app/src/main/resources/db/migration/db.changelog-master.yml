@@ -209,3 +209,5 @@ databaseChangeLog:
       file: db/migration/2026-Q4/2026-11-16_update_androidx_room_descriptions.yml
   - include:
       file: db/migration/2026-Q4/2026-12-16_create_trending_tables.yml
+  - include:
+      file: db/migration/2026-Q4/2026-12-18_clean_up_allowed_project_tags.yml
