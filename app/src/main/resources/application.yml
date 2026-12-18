@@ -143,6 +143,7 @@ klibs:
       request-timeout: ${KLIBS_AUTH_HUB_REQUEST_TIMEOUT:30s}
       login-attempt-ttl: ${KLIBS_AUTH_HUB_LOGIN_ATTEMPT_TTL:10m}
     hmac-secret: ${KLIBS_AUTH_HMAC_SECRET:}
+    profile-encryption-key: ${KLIBS_AUTH_PROFILE_ENCRYPTION_KEY:}
     trusted-frontend-origin: ${KLIBS_AUTH_TRUSTED_FRONTEND_ORIGIN:}
     session:
       idle-ttl: ${KLIBS_AUTH_SESSION_IDLE_TTL:30d}

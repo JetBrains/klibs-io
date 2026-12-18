@@ -8,6 +8,8 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.mock.env.MockEnvironment
 import java.time.Duration
+import java.util.Base64
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -21,6 +23,26 @@ class UserAuthenticationConfigurationTest {
         assertFailsWith<IllegalArgumentException> {
             configuration.authenticationHashingService()
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["", "not-base64", SHORT_HMAC_SECRET, LONG_ENCRYPTION_KEY])
+    fun `rejects an invalid profile encryption key`(key: String) {
+        val configuration = createConfiguration(properties(profileEncryptionKey = key))
+
+        assertFailsWith<IllegalArgumentException> {
+            configuration.profileEncryptionKey()
+        }
+    }
+
+    @Test
+    fun `uses the configured profile encryption key`() {
+        val key = ByteArray(32) { it.toByte() }
+        val configuration = createConfiguration(
+            properties(profileEncryptionKey = Base64.getEncoder().encodeToString(key)),
+        )
+
+        assertContentEquals(key, configuration.profileEncryptionKey().encoded)
     }
 
     @Test
@@ -126,10 +148,12 @@ class UserAuthenticationConfigurationTest {
 
     private fun properties(
         hmacSecret: String = VALID_HMAC_SECRET,
+        profileEncryptionKey: String = VALID_ENCRYPTION_KEY,
         trustedOrigin: String = TRUSTED_ORIGIN,
         session: UserAuthenticationProperties.Session = SESSION_PROPERTIES,
     ) = UserAuthenticationProperties(
         hmacSecret = hmacSecret,
+        profileEncryptionKey = profileEncryptionKey,
         trustedFrontendOrigin = trustedOrigin,
         session = session,
     )
@@ -158,6 +182,8 @@ class UserAuthenticationConfigurationTest {
     private companion object {
         const val VALID_HMAC_SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
         const val SHORT_HMAC_SECRET = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        const val VALID_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        const val LONG_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYw"
         const val TRUSTED_ORIGIN = "https://frontend.example"
         const val PRODUCTION_SESSION_COOKIE_NAME = "__Host-klibs_session"
         val IDLE_TTL: Duration = Duration.ofDays(30)

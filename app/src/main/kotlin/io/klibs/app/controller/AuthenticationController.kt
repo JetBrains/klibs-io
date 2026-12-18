@@ -28,10 +28,15 @@ class AuthenticationController(
     fun currentUser(
         @AuthenticationPrincipal principalUserId: UUID,
         request: HttpServletRequest,
-    ): CurrentUserResponse = CurrentUserResponse(
-        userId = principalUserId,
-        displayName = profileCookieService.readDisplayName(request, principalUserId),
-    )
+    ): CurrentUserResponse {
+        val profile = profileCookieService.readProfile(request, principalUserId)
+        return CurrentUserResponse(
+            userId = principalUserId,
+            displayName = profile?.displayName,
+            email = profile?.email,
+            avatarUrl = profile?.avatarUrl,
+        )
+    }
 
     @PostMapping("/sign-out")
     fun signOut(request: HttpServletRequest): ResponseEntity<Void> {

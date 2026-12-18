@@ -93,7 +93,7 @@ class HubAuthenticationMetricsTest {
         every { sessionCookieService.createSessionCookie(any(), any()) } returns
             ResponseCookie.from("session", "session-token").build()
         val profileCookieService = mockk<ProfileCookieService>()
-        every { profileCookieService.createProfileCookie(any(), any()) } returns
+        every { profileCookieService.createProfileCookie(any(), any(), any(), any()) } returns
             ResponseCookie.from("profile", "").build()
         return HubAuthenticationController(
             hubAuthenticationService, mockk(), loginCookieService, mockk(), profileCookieService,

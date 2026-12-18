@@ -176,13 +176,14 @@ export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | 
 export const getSignInUrl = (returnTo: string) =>
     `${process.env.NEXT_PUBLIC_API_URL}/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
 
-// Returns null when signed out; throws when auth is unavailable (e.g. disabled on the backend).
-export const getCurrentUser = async (): Promise<CurrentUser | null> => {
+// null means signed out; undefined means auth is disabled. Other failures can be retried.
+export const getCurrentUser = async (): Promise<CurrentUser | null | undefined> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/current-user`, {
         credentials: 'include',
         cache: 'no-store'
     });
     if (res.status === 401) return null;
+    if (res.status === 404) return undefined;
     if (!res.ok) throw new Error(`Current user request failed with ${res.status}`);
 
     return await res.json() as CurrentUser;

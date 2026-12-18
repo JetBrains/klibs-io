@@ -14,6 +14,8 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.Environment
 import java.net.URI
 import java.util.Base64
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 
 @Configuration
 @ConditionalOnProperty(ENABLED_PROPERTY, havingValue = "true")
@@ -26,16 +28,27 @@ class UserAuthenticationConfiguration(
 
     @Bean
     fun authenticationHashingService(): AuthenticationHashingService {
-        val secret = try {
-            Base64.getDecoder().decode(properties.hmacSecret)
-        } catch (exception: IllegalArgumentException) {
-            throw IllegalArgumentException("KLIBS_AUTH_HMAC_SECRET must be valid Base64", exception)
-        }
+        val secret = decodeSecret(properties.hmacSecret, "KLIBS_AUTH_HMAC_SECRET")
         require(secret.size >= MINIMUM_HMAC_SECRET_SIZE_BYTES) {
             "KLIBS_AUTH_HMAC_SECRET must contain at least $MINIMUM_HMAC_SECRET_SIZE_BYTES bytes"
         }
 
         return AuthenticationHashingService(secret)
+    }
+
+    @Bean
+    fun profileEncryptionKey(): SecretKey {
+        val key = decodeSecret(properties.profileEncryptionKey, "KLIBS_AUTH_PROFILE_ENCRYPTION_KEY")
+        require(key.size == PROFILE_ENCRYPTION_KEY_SIZE_BYTES) {
+            "KLIBS_AUTH_PROFILE_ENCRYPTION_KEY must contain exactly $PROFILE_ENCRYPTION_KEY_SIZE_BYTES bytes"
+        }
+        return SecretKeySpec(key, "AES")
+    }
+
+    private fun decodeSecret(encoded: String, propertyName: String): ByteArray = try {
+        Base64.getDecoder().decode(encoded)
+    } catch (exception: IllegalArgumentException) {
+        throw IllegalArgumentException("$propertyName must be valid Base64", exception)
     }
 
     @Bean
@@ -76,6 +89,7 @@ class UserAuthenticationConfiguration(
 
     private companion object {
         const val MINIMUM_HMAC_SECRET_SIZE_BYTES = 32
+        const val PROFILE_ENCRYPTION_KEY_SIZE_BYTES = 32
         private const val HOST_COOKIE_PREFIX = "__Host-"
         private val COOKIE_NAME_PATTERN = Regex("[!#\$%&'*+.^_`|~0-9A-Za-z-]+")
     }

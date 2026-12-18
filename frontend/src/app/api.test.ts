@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { getCurrentUser, searchProjects } from '@/app/api';
+import { currentUser } from '@/test/fixtures';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -33,25 +34,22 @@ test('sends category filters in project search requests', async () => {
 });
 
 test.each([
-    [200, { userId: 'user-id', displayName: 'Jane Doe' }],
-    [401, null],
-])('reads the current user with the session cookie (status %i)', async (status, expected) => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        void input;
-        void init;
-        return { ok: status === 200, status, json: async () => expected } as Response;
-    });
+    {status: 200, user: currentUser()},
+    {status: 401, user: null},
+    {status: 404, user: undefined},
+])('reads the current user with the session cookie (status $status)', async ({status, user}) => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(user), {status}));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(getCurrentUser()).resolves.toEqual(expected);
+    await expect(getCurrentUser()).resolves.toEqual(user);
 
     const [url, request] = fetchMock.mock.calls[0];
     expect(String(url)).toContain('/auth/current-user');
     expect(request?.credentials).toBe('include');
 });
 
-test('fails the current user request when auth is disabled on the backend', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 }) as Response));
+test.each([403, 429, 500, 503])('reports a retriable current user failure (status %i)', async status => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {status})));
 
     await expect(getCurrentUser()).rejects.toThrow();
 });

@@ -116,7 +116,12 @@ class HubAuthenticationController(
         val user = userService.findOrCreate(ExternalUserIdentity(hubUser.id))
         val session = userSessionService.createSession(user)
         setSessionCookie(response, session)
-        val profileCookie = profileCookieService.createProfileCookie(user.id, hubUser.displayName)
+        val profileCookie = profileCookieService.createProfileCookie(
+            userId = user.id,
+            displayName = hubUser.displayName,
+            email = hubUser.email,
+            avatarUrl = hubUser.avatarUrl,
+        )
         response.addHeader(HttpHeaders.SET_COOKIE, profileCookie.toString())
         return redirect(attempt.redirectUrl)
     }

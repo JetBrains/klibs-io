@@ -1,33 +1,33 @@
 'use client'
 
 import cn from 'classnames';
-import {usePathname} from 'next/navigation';
-import React, {MouseEvent, useCallback, useEffect, useState} from 'react';
+import {usePathname, useSearchParams} from 'next/navigation';
+import React, {MouseEvent, Suspense, useEffect, useState} from 'react';
 import {Button} from '@rescui/button';
-import {CloseIcon, EnterIcon, ExitIcon} from '@rescui/icons';
-import {textCn} from '@rescui/typography';
+import {CloseIcon, ErrorIcon, PersonIcon} from '@rescui/icons';
 
-import {getCurrentUser, getSignInUrl, signOut} from '@/app/api';
+import {getSignInUrl} from '@/app/api';
+import AuthMenu from '@/app/ui/auth-menu';
+import useAuthentication from '@/app/ui/auth-control/use-authentication';
 
 import styles from './styles.module.css';
 
 const SIGN_IN_ERROR_PARAMETER = 'signInError';
 const TOAST_TIMEOUT_MS = 8000;
 
-const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
-    cancelled: 'Sign-in was cancelled.',
-    failed: 'Sign-in failed. Please try again.',
-};
+const SIGN_IN_FAILED_MESSAGE = 'Sign-in failed. Please try again.';
+const SIGN_IN_ERROR_MESSAGES = new Map([
+    ['cancelled', 'Sign-in was cancelled.'],
+    ['expired', 'Your sign-in attempt expired. Please try again.'],
+    ['failed', SIGN_IN_FAILED_MESSAGE],
+]);
 const SIGN_OUT_ERROR_MESSAGE = 'Sign-out failed. Please try again.';
-
-// 'unavailable' covers a backend with auth disabled: the control stays hidden.
-type AuthStatus = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
 // The path and query to come back to after sign-in, without a leftover error from a previous attempt.
 function currentReturnTo(): string {
     const url = new URL(window.location.href);
     url.searchParams.delete(SIGN_IN_ERROR_PARAMETER);
-    return url.pathname + url.search;
+    return url.pathname + url.search + url.hash;
 }
 
 // Reads the error the sign-in callback appended to the return URL, then drops it so a reload doesn't repeat it.
@@ -38,95 +38,74 @@ function consumeSignInError(): string | null {
 
     url.searchParams.delete(SIGN_IN_ERROR_PARAMETER);
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-    return SIGN_IN_ERROR_MESSAGES[error] ?? SIGN_IN_ERROR_MESSAGES.failed;
+    return SIGN_IN_ERROR_MESSAGES.get(error) ?? SIGN_IN_FAILED_MESSAGE;
 }
 
-export default function AuthControl({className}: { className?: string }) {
-    const pathname = usePathname();
-    const [status, setStatus] = useState<AuthStatus>('loading');
-    const [displayName, setDisplayName] = useState<string | null>(null);
+function useNotification(pathname: string, search: string) {
     const [toast, setToast] = useState<string | null>(null);
-
-    useEffect(() => {
-        let active = true;
-        getCurrentUser()
-            .then(user => {
-                if (!active) return;
-                setDisplayName(user?.displayName ?? null);
-                setStatus(user ? 'signed-in' : 'signed-out');
-            })
-            .catch(() => active && setStatus('unavailable'));
-        return () => {
-            active = false;
-        };
-    }, []);
-
     useEffect(() => {
         const error = consumeSignInError();
         if (error) setToast(error);
-    }, [pathname]);
-
+    }, [pathname, search]);
     useEffect(() => {
         if (!toast) return;
         const timeout = setTimeout(() => setToast(null), TOAST_TIMEOUT_MS);
         return () => clearTimeout(timeout);
     }, [toast]);
+    return {toast, showToast: setToast, closeToast: () => setToast(null)};
+}
 
-    // The rendered href only knows the path; the query is read at click time so it's never stale.
-    const onSignInClick = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+function AuthControlContent({className}: { className?: string }) {
+    const pathname = usePathname();
+    const search = useSearchParams().toString();
+    const auth = useAuthentication();
+    const {toast, showToast, closeToast} = useNotification(pathname, search);
+    const [returnTo, setReturnTo] = useState(pathname);
+    useEffect(() => { setReturnTo(currentReturnTo()); }, [pathname, search]);
+    function onSignInClick(event: MouseEvent<HTMLAnchorElement>) {
         event.currentTarget.href = getSignInUrl(currentReturnTo());
-    }, []);
-
-    const onSignOutClick = useCallback(async () => {
-        const signedOut = await signOut().catch(() => false);
-        if (signedOut) {
-            setStatus('signed-out');
-        } else {
-            setToast(SIGN_OUT_ERROR_MESSAGE);
-        }
-    }, []);
+    }
+    async function onSignOut() {
+        closeToast();
+        const signedOut = await auth.logout();
+        if (!signedOut) showToast(SIGN_OUT_ERROR_MESSAGE);
+    }
 
     return (
         <>
-            {status === 'signed-out' &&
-                <a
-                    href={getSignInUrl(pathname)}
-                    onClick={onSignInClick}
-                    className={cn(textCn('rs-link', {mode: 'clear'}), styles.control, className)}
-                >
-                    <EnterIcon className={styles.icon}/>
-                    Sign in
-                </a>
+            {auth.status === 'loading' && <span className={styles.placeholder} aria-hidden="true"/>}
+            {auth.status === 'error' &&
+                <span className={styles.control} role="img" aria-label="Account unavailable"
+                    title="Unable to load account information">
+                    <PersonIcon aria-hidden="true"/>
+                </span>
             }
-
-            {status === 'signed-in' && displayName &&
-                <span title={displayName} className={cn(textCn('rs-text-2'), styles.name)}>{displayName}</span>
-            }
-
-            {status === 'signed-in' &&
-                <button
-                    type="button"
-                    onClick={onSignOutClick}
-                    className={cn(textCn('rs-link', {mode: 'clear'}), styles.control, styles.button, className)}
-                >
-                    <ExitIcon className={styles.icon}/>
-                    Sign out
-                </button>
-            }
-
+            {auth.status === 'ready' && (
+                auth.user ?
+                    <AuthMenu user={auth.user} isSigningOut={auth.isSigningOut}
+                        onSignOut={onSignOut} className={className}/> :
+                    <a href={getSignInUrl(returnTo)} onClick={onSignInClick} aria-label="Sign in" title="Sign in"
+                        className={cn(styles.control, className)}>
+                        <PersonIcon aria-hidden="true"/>
+                    </a>
+            )}
             {toast &&
-                <div role="alert" className={cn(textCn('rs-text-2', {hardness: 'hard'}), styles.toast)}>
-                    <span>{toast}</span>
-                    <Button
-                        onClick={() => setToast(null)}
-                        icon={<CloseIcon/>}
-                        size={'s'}
-                        mode={'clear'}
-                        theme={'dark'}
-                        aria-label={'Close notification'}
-                    />
+                <div role="alert" className={styles.toast}>
+                    <ErrorIcon size="xs" className={styles.toastIcon} aria-hidden="true"/>
+                    <span className={styles.toastMessage}>{toast}</span>
+                    <Button onClick={closeToast} icon={<CloseIcon size="xs"/>} size="s" mode="clear" theme="dark"
+                        className={styles.closeButton}
+                        aria-label="Close notification"/>
                 </div>
             }
         </>
+    );
+}
+
+export default function AuthControl({className}: { className?: string }) {
+    return (
+        <Suspense fallback={<span className={styles.placeholder} aria-hidden="true"/>}>
+            <AuthControlContent className={className}/>
+        </Suspense>
     );
 }

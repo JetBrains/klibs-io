@@ -10,5 +10,5 @@ export const searchProjects = vi.fn(async (): Promise<ProjectSearchResults[]> =>
 export const searchPackages = vi.fn(async (): Promise<PackageSearchResults[]> => []);
 export const getSignInUrl = (returnTo: string) =>
     `https://api.klibs.test/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
-export const getCurrentUser = vi.fn(async (): Promise<CurrentUser | null> => null);
+export const getCurrentUser = vi.fn(async (): Promise<CurrentUser | null | undefined> => null);
 export const signOut = vi.fn(async (): Promise<boolean> => true);

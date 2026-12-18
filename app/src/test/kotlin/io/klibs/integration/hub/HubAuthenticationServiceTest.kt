@@ -67,6 +67,27 @@ class HubAuthenticationServiceTest {
         assertEquals(1, meterRegistry.get("klibs.auth.hub.request").tag("endpoint", "userinfo").timer().count())
     }
 
+    @Test
+    fun `returns the display profile from userinfo without requiring optional fields`() {
+        server.userInfoResponse = 200 to """
+            {"sub":"hub-user-42","name":"Jane Doe","email":"jane@example.com","picture":"https://example.com/avatar"}
+        """.trimIndent()
+        val uut = service()
+
+        assertEquals(
+            HubUserDTO("hub-user-42", "Jane Doe", "jane@example.com", "https://example.com/avatar"),
+            uut.authenticate("code", VERIFIER),
+        )
+    }
+
+    @Test
+    fun `ignores malformed optional email and picture without failing login`() {
+        server.userInfoResponse = 200 to """{"sub":"hub-user-42","email":42,"picture":{"url":"avatar"}}"""
+        val uut = service()
+
+        assertEquals(HubUserDTO("hub-user-42", null), uut.authenticate("code", VERIFIER))
+    }
+
     @ParameterizedTest
     @ValueSource(ints = [400, 401])
     fun `reports OAuth errors from the token endpoint`(status: Int) {

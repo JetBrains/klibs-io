@@ -1,0 +1,82 @@
+.trigger.trigger {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+    border: 0;
+    color: #b8b8ba;
+    cursor: pointer;
+}
+
+.trigger {
+    background: transparent;
+}
+
+.avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.fallbackAvatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Keep the logo's gradient with a smaller warm corner. */
+    background: radial-gradient(
+        114.5485% 114.5485% at 96.677% 4.11089%,
+        #ef4857 0.343514%, #d211ec 42.62%, #7f52ff 100%
+    );
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.menu {
+    background: #1a1a1a;
+    color: #b8b8ba;
+    border-radius: 0;
+    box-shadow: 0 2px 6px #0004;
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.profile {
+    height: auto;
+    padding: 12px 8px;
+    text-transform: none;
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.name {
+    color: #fff;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.email {
+    color: #b8b8ba;
+    overflow-wrap: anywhere;
+}
+
+.item.item > [role="menuitem"]:focus {
+    background: transparent;
+    color: #b8b8ba;
+}
+
+.item.item > [role="menuitem"]:is(:hover, :focus-visible, :active) {
+    background: var(--w5);
+    color: #fff;
+}

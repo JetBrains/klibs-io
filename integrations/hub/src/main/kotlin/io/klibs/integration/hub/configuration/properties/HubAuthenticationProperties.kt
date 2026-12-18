@@ -17,8 +17,8 @@ class HubAuthenticationProperties(
     val clientId: String,
 
     /**
-     * Space-separated OAuth scopes. Login reads only the Hub user ID; profile and email are requested for planned
-     * features and are not stored.
+     * Space-separated OAuth scopes. The user ID identifies the account; profile and email supply display details
+     * stored in an encrypted browser cookie, not in the klibs DB.
      */
     @field:NotBlank(message = "KLIBS_AUTH_HUB_SCOPE must not be blank")
     val scope: String,

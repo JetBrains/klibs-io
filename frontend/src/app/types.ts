@@ -428,4 +428,6 @@ export const kFormatter = (num: number) : string => {
 export interface CurrentUser {
 	userId: string;
 	displayName: string | null;
+	email: string | null;
+	avatarUrl: string | null;
 }
