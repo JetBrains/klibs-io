@@ -11,6 +11,7 @@ import {
     SearchParams,
     TagsStats,
     TargetGroups,
+    TrendingProject,
 } from '@/app/types';
 
 export const projectSearchResult = (
@@ -384,3 +385,13 @@ export const comparedProjects = (): CompareProjectResponse[] => [
         kotlinVersion: null,
     }),
 ];
+
+export const trendingProject = (overrides: Partial<TrendingProject> = {}): TrendingProject => ({
+    project: projectSearchResult(),
+    windowCount: 84,
+    pastWindowMedian: 21,
+    pace: 4,
+    windowStart: '2026-12-02',
+    windowEnd: '2026-12-15',
+    ...overrides,
+});

@@ -119,6 +119,10 @@ class SearchService(
             }
     }
 
+    /** Card data for [ids], keyed by project id. Hidden and missing projects are absent. */
+    fun findProjectCardsByIds(ids: Collection<Int>): Map<Int, SearchProjectResult> =
+        projectIndexJdbc.findCardsByIds(ids).associateBy { it.id }
+
     private fun refreshProjectIndexView() {
         val refreshProjectsNanosTaken = measureNanoTime { projectIndexJdbc.refreshIndex() }
         logger.info("Updated project search index in ${TimeUnit.NANOSECONDS.toSeconds(refreshProjectsNanosTaken)} seconds")

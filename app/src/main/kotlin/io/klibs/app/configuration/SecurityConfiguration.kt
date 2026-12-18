@@ -36,6 +36,8 @@ class SecurityConfiguration(
 
                 authorize(HttpMethod.GET, "/categories/**", permitAll)
                 authorize(HttpMethod.OPTIONS, "/categories/**", permitAll)
+                authorize(HttpMethod.GET, "/trending/**", permitAll)
+                authorize(HttpMethod.OPTIONS, "/trending/**", permitAll)
 
                 authorize(HttpMethod.GET, "/tags/**", permitAll)
                 authorize(HttpMethod.OPTIONS, "/tags/**", permitAll)
