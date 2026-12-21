@@ -31,21 +31,21 @@ class TrendingRankerJob(
     }
 
     private fun logOutcome(day: TrendingDayEntity, now: Instant) {
-        if (day.status == TrendingDayStatus.PUBLISHED) {
-            logger.info(
-                "Trending day {} published: {} entries, coverage {}, exclusions {}",
-                day.day, day.entries.size, day.coverage, day.exclusions,
+        when {
+            day.status == TrendingDayStatus.PUBLISHED -> logger.info(
+                "Trending day ${day.day} published: ${day.entries.size} entries, " +
+                    "coverage ${day.coverage}, exclusions ${day.exclusions}"
             )
-        } else if (isLastRunForDay(now)) {
-            logger.error(
-                "Trending day {} will not be published: coverage {} below {} on its last run, exclusions {}",
-                day.day, day.coverage, properties.minCoverage, day.exclusions,
+
+            isLastRunForDay(now) -> logger.error(
+                "Trending day ${day.day} will not be published: coverage ${day.coverage} " +
+                    "below ${properties.minCoverage} on its last run, exclusions ${day.exclusions}"
             )
-        } else {
+
             // Expected while data warms up after enabling, so only the final miss is an error.
-            logger.warn(
-                "Trending day {} not published yet: coverage {} below {}, exclusions {}",
-                day.day, day.coverage, properties.minCoverage, day.exclusions,
+            else -> logger.warn(
+                "Trending day ${day.day} not published yet: coverage ${day.coverage} " +
+                    "below ${properties.minCoverage}, exclusions ${day.exclusions}"
             )
         }
     }
