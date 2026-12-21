@@ -1,5 +1,6 @@
 package io.klibs.core.trending
 
+import io.klibs.core.trending.configuration.TrendingProperties
 import io.klibs.core.trending.entity.TrendingEntry
 import io.klibs.core.trending.enums.TrendingExclusion
 import org.junit.jupiter.api.Assertions.assertEquals

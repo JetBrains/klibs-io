@@ -1,6 +1,5 @@
 package io.klibs.core.trending.configuration
 
-import io.klibs.core.trending.TrendingProperties
 import io.klibs.core.trending.TrendingRanker
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties
