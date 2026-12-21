@@ -1,27 +1,41 @@
 import { disableAutoSnapshot, takeSnapshot } from '@uiverify/vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
-import { projectSearchResult, trendingProject } from '@/test/fixtures';
+import { getTrending } from '@/app/api';
+import { trendingResponse } from '@/test/fixtures';
 import TrendingResults from './index';
 
 vi.mock('@/app/api', () => ({
-    getTrending: async () => ({
-        signal: 'github_stars',
-        day: '2026-12-15',
-        projects: [1, 2, 3].map((id) =>
-            trendingProject({ project: projectSearchResult({ id, name: `Project ${id}` }) }),
-        ),
-    }),
+    getTrending: vi.fn(),
 }));
 
-test('trending page list', async () => {
+beforeEach(async () => {
     disableAutoSnapshot();
     await page.viewport(1280, 900);
+});
 
+test('trending page list', async () => {
+    vi.mocked(getTrending).mockResolvedValue(trendingResponse(3));
     await render(<TrendingResults />);
 
     await expect.element(page.getByText('Project 3')).toBeVisible();
     await takeSnapshot('trending page list');
+});
+
+test('trending page when nothing is trending', async () => {
+    vi.mocked(getTrending).mockResolvedValue(trendingResponse(0));
+    await render(<TrendingResults />);
+
+    await expect.element(page.getByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+    await takeSnapshot('trending page empty');
+});
+
+test('trending page when the data is unavailable', async () => {
+    vi.mocked(getTrending).mockResolvedValue(null);
+    await render(<TrendingResults />);
+
+    await expect.element(page.getByText('Trending data is temporarily unavailable')).toBeVisible();
+    await takeSnapshot('trending page unavailable');
 });
