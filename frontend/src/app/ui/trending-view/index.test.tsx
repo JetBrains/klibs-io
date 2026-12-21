@@ -28,7 +28,10 @@ describe('TrendingView', () => {
         render(<TrendingView projects={entries} />);
 
         expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();
-        expect(screen.getByText('Trending libraries in the last 14 days by GitHub stars')).toBeVisible();
+        // The last word sits in its own span with the info icon, so match the whole paragraph.
+        expect(screen.getByText((_, el) =>
+            el?.tagName === 'P' && el.textContent === 'Trending libraries in the last 14 days by GitHub stars',
+        )).toBeVisible();
         [1, 2, 3].forEach((id) => expect(screen.getByTitle(`Project ${id}`)).toBeVisible());
         expect(screen.getByLabelText('How we pick')).toBeVisible();
     });

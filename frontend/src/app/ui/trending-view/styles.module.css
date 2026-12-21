@@ -14,13 +14,16 @@
 }
 
 .subtitle {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     margin: 8px 0 0;
 }
 
+.lastWord {
+    white-space: nowrap;
+}
+
 .infoIcon {
+    margin-left: 4px;
+    vertical-align: middle;
     color: var(--rs-color-icon-secondary, #9b9b9b);
     cursor: help;
     flex-shrink: 0;
