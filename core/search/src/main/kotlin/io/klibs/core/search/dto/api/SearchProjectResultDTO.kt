@@ -39,6 +39,9 @@ data class SearchProjectResultDTO(
     )
     val scmStars: Int,
 
+    @field:Schema(description = "Number of users who like this project", example = "2456")
+    val likesCount: Long,
+
     @Schema(
         description = "Owner's type. Author means an individual contributor (personal profile).",
         example = "organization",
@@ -116,6 +119,7 @@ fun SearchProjectResult.toDTO(): SearchProjectResultDTO {
         description = this.description,
         scmLink = "https://github.com/${this.ownerLogin}/${this.repoName}",
         scmStars = this.vcsStars,
+        likesCount = this.likesCount,
         ownerType = this.ownerType.serializableName,
         ownerLogin = this.ownerLogin,
         licenseName = this.licenseName,

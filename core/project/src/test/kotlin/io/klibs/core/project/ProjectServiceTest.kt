@@ -44,6 +44,7 @@ class ProjectServiceTest {
         allowedProjectTagsRepository,
         scmRepoHealthComponentsRepository,
         projectHiddenRepository,
+        mockk(),
     )
 
     @Test

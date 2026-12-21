@@ -29,4 +29,5 @@ data class SearchProjectResult(
     val dependentCount: Int = 0,
 
     val ossHealthScore: Int? = null,
+    val likesCount: Long = 0,
 )

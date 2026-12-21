@@ -98,6 +98,7 @@ class McpProjectSearchToolValidationTest {
             packageSearchRepository = mockk(),
             projectIndexJdbc = mockk(),
             packageIndexJdbc = mockk(),
+            projectLikeService = mockk(relaxed = true),
             applicationScope = mockk(),
         )
 
