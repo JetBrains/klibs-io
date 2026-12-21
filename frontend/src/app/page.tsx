@@ -1,5 +1,5 @@
 //Index page
-import { getCategoriesWithProjects, getProjectsCount, getTrending } from "@/app/api";
+import { getCategoriesWithProjects, getProjectsCount, getTrending, isTrendingEnabled } from "@/app/api";
 import { HOME_TRENDING_CARDS } from "@/app/ui/trending-view";
 import PageContent from "@/app/page-content";
 import type { Metadata, ResolvingMetadata } from "next";
@@ -32,7 +32,8 @@ export default async function Index() {
             categories={categories}
             categoryWithProjects={categoryWithProjects}
             projectsCount={projectsCount}
-            trendingProjects={trendingResponse?.projects ?? []}
+            trendingEnabled={isTrendingEnabled()}
+            trendingResponse={trendingResponse}
         />
     );
 }

@@ -3,7 +3,7 @@ import { textCn } from '@rescui/typography';
 import { Tooltip } from '@rescui/tooltip';
 import { Button } from "@rescui/button";
 import { ArrowRightIcon, InfoOutlineIcon } from '@rescui/icons';
-import { TrendingProject } from "@/app/types";
+import { TrendingResponse } from "@/app/types";
 import ProjectCard from "@/app/ui/project-card";
 import Container from "@/app/ui/container";
 import {
@@ -15,7 +15,13 @@ import {
 import styles from './styles.module.css';
 
 export const HOME_TRENDING_CARDS = 6;
-const MIN_CARDS = 3;
+export const TRENDING_EMPTY_TEXT = 'Nothing is gaining stars faster than usual right now';
+export const TRENDING_UNAVAILABLE_TEXT = 'Trending data is temporarily unavailable';
+
+/** No response at all, or no published day recent enough to serve: the pipeline or the backend is down. */
+export function isTrendingUnavailable(response: TrendingResponse | null): boolean {
+    return response === null || response.day === null;
+}
 
 const HOW_WE_PICK = (
     <div className={styles.howWePick}>
@@ -45,13 +51,30 @@ export function TrendingSubtitle() {
 }
 
 interface TrendingViewProps {
-    /** Up to HOME_TRENDING_CARDS + 1 projects; the extra one only tells whether there are more. */
-    projects: TrendingProject[];
+    /**
+     * Up to HOME_TRENDING_CARDS + 1 projects; the extra one only tells whether there are more.
+     * Null when the request failed.
+     */
+    response: TrendingResponse | null;
 }
 
-export default function TrendingView({ projects }: TrendingViewProps) {
-    if (projects.length < MIN_CARDS) {
-        return null;
+/** Always shown, whatever the count: empty slots stay blank, and an empty or unavailable day says so. */
+export default function TrendingView({ response }: TrendingViewProps) {
+    const projects = response?.projects ?? [];
+
+    let content;
+    if (isTrendingUnavailable(response)) {
+        content = <TrendingMessage text={TRENDING_UNAVAILABLE_TEXT} />;
+    } else if (projects.length === 0) {
+        content = <TrendingMessage text={TRENDING_EMPTY_TEXT} />;
+    } else {
+        content = (
+            <Container mode="wrapper" cardGrid>
+                {projects.slice(0, HOME_TRENDING_CARDS).map((entry) => (
+                    <ProjectCard key={entry.project.id} featuredProject={entry.project} eventLabel="trending" />
+                ))}
+            </Container>
+        );
     }
 
     return (
@@ -76,11 +99,11 @@ export default function TrendingView({ projects }: TrendingViewProps) {
                     </Link>
                 )}
             </div>
-            <Container mode="wrapper" cardGrid>
-                {projects.slice(0, HOME_TRENDING_CARDS).map((entry) => (
-                    <ProjectCard key={entry.project.id} featuredProject={entry.project} eventLabel="trending" />
-                ))}
-            </Container>
+            {content}
         </section>
     );
+}
+
+function TrendingMessage({ text }: { text: string }) {
+    return <p className={`${textCn('rs-text-2')} ${styles.message}`} data-testid="trending-message">{text}</p>;
 }

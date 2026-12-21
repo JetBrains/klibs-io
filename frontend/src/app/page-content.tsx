@@ -4,7 +4,7 @@ import React, {Suspense, useState, useEffect} from "react";
 import {
     Category,
     CategoryWithProjects,
-    TrendingProject,
+    TrendingResponse,
     parseTargetGroupFilters, SearchMode,
     SearchParams,
     SearchSort
@@ -27,7 +27,9 @@ interface PageContentProps {
     categories: Category[];
     categoryWithProjects: CategoryWithProjects[];
     projectsCount: string;
-    trendingProjects?: TrendingProject[];
+    trendingEnabled?: boolean;
+    /** Null when the request failed; the block then says the data is unavailable. */
+    trendingResponse?: TrendingResponse | null;
 }
 
 function hasActiveFilters(filters: SearchParams): boolean {
@@ -39,7 +41,9 @@ function hasActiveFilters(filters: SearchParams): boolean {
     );
 }
 
-function FilterWithResults({ categories, categoryWithProjects, projectsCount, trendingProjects = [] }: PageContentProps) {
+function FilterWithResults(
+    { categories, categoryWithProjects, projectsCount, trendingEnabled = false, trendingResponse = null }: PageContentProps
+) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const [filters, setFilters] = useState<SearchParams>(
@@ -171,7 +175,7 @@ function FilterWithResults({ categories, categoryWithProjects, projectsCount, tr
                 ) : showCategoriesView ? (
                     <CategoriesView
                         categoryWithProjects={categoryWithProjects}
-                        trending={<TrendingView projects={trendingProjects} />}
+                        trending={trendingEnabled ? <TrendingView response={trendingResponse} /> : undefined}
                     />
                 ) : (
                     <SearchResults
@@ -187,7 +191,7 @@ function FilterWithResults({ categories, categoryWithProjects, projectsCount, tr
 }
 
 export default function PageContent(
-    { categories, categoryWithProjects, projectsCount, trendingProjects }: PageContentProps
+    { categories, categoryWithProjects, projectsCount, trendingEnabled, trendingResponse }: PageContentProps
 ) {
 
     useEffect(() => {
@@ -203,7 +207,8 @@ export default function PageContent(
                 categories={categories}
                 categoryWithProjects={categoryWithProjects}
                 projectsCount={projectsCount}
-                trendingProjects={trendingProjects}
+                trendingEnabled={trendingEnabled}
+                trendingResponse={trendingResponse}
             />
         </Suspense>
     );

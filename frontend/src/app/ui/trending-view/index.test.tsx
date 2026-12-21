@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { trendingProject, projectSearchResult } from '@/test/fixtures';
+import { trendingProject, trendingResponse, projectSearchResult } from '@/test/fixtures';
 import TrendingView from './index';
 
 const trackEvent = vi.fn();
@@ -22,10 +22,11 @@ vi.mock('@/app/analytics', () => ({
 const entries = [1, 2, 3].map((id) =>
     trendingProject({ project: projectSearchResult({ id, name: `Project ${id}` }), windowCount: 10 * id, pace: 2.6 }),
 );
+const day = (projects: typeof entries) => trendingResponse(0, { projects });
 
 describe('TrendingView', () => {
     test('shows each project card under the heading', () => {
-        render(<TrendingView projects={entries} />);
+        render(<TrendingView response={day(entries)} />);
 
         expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();
         // The last word sits in its own span with the info icon, so match the whole paragraph.
@@ -36,14 +37,35 @@ describe('TrendingView', () => {
         expect(screen.getByLabelText('How we pick')).toBeVisible();
     });
 
-    test('hides the block when fewer than 3 projects qualify', () => {
-        render(<TrendingView projects={entries.slice(0, 2)} />);
+    test('shows the block even when a single project qualifies', () => {
+        render(<TrendingView response={day(entries.slice(0, 1))} />);
 
-        expect(screen.queryByTestId('trending-section')).toBeNull();
+        expect(screen.getByTitle('Project 1')).toBeVisible();
+        expect(screen.queryByTestId('trending-message')).toBeNull();
+    });
+
+    test('says nothing is trending when the latest day has no projects', () => {
+        render(<TrendingView response={day([])} />);
+
+        expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();
+        expect(screen.getByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+    });
+
+    test('says the data is unavailable when there is no recent day', () => {
+        render(<TrendingView response={trendingResponse(0, { day: null })} />);
+
+        expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();
+        expect(screen.getByText('Trending data is temporarily unavailable')).toBeVisible();
+    });
+
+    test('says the data is unavailable when the request failed', () => {
+        render(<TrendingView response={null} />);
+
+        expect(screen.getByText('Trending data is temporarily unavailable')).toBeVisible();
     });
 
     test('labels card clicks as trending', () => {
-        render(<TrendingView projects={entries} />);
+        render(<TrendingView response={day(entries)} />);
 
         fireEvent.click(screen.getByTitle('Project 1'));
 
@@ -57,12 +79,12 @@ describe('TrendingView', () => {
         const seven = [1, 2, 3, 4, 5, 6, 7].map((id) =>
             trendingProject({ project: projectSearchResult({ id, name: `Project ${id}` }) }),
         );
-        const { rerender } = render(<TrendingView projects={seven} />);
+        const { rerender } = render(<TrendingView response={day(seven)} />);
 
         expect(screen.getByRole('link', { name: 'See All' })).toHaveAttribute('href', '/trending');
         expect(screen.queryByTitle('Project 7')).toBeNull();
 
-        rerender(<TrendingView projects={seven.slice(0, 6)} />);
+        rerender(<TrendingView response={day(seven.slice(0, 6))} />);
 
         expect(screen.queryByRole('link', { name: 'See All' })).toBeNull();
     });

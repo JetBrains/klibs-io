@@ -17,6 +17,10 @@
     margin: 8px 0 0;
 }
 
+.message {
+    margin: 0;
+}
+
 .lastWord {
     white-space: nowrap;
 }

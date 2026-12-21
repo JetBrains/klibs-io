@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getTrending } from '@/app/api';
 import { ProjectSearchResults, TrendingResponse } from '@/app/types';
-import { projectSearchResult, trendingProject } from '@/test/fixtures';
+import { projectSearchResult, trendingProject, trendingResponse } from '@/test/fixtures';
 import TrendingResults, { TRENDING_PAGE_SIZE } from './index';
 
 vi.mock('@/app/api', () => ({
@@ -92,9 +92,23 @@ describe('TrendingResults', () => {
     });
 
     test('says so when nothing is trending', async () => {
+        vi.mocked(getTrending).mockResolvedValueOnce(trendingResponse(0));
+        render(<TrendingResults />);
+
+        expect(await screen.findByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+    });
+
+    test('says the data is unavailable when there is no recent day', async () => {
+        vi.mocked(getTrending).mockResolvedValueOnce(trendingResponse(0, { day: null }));
+        render(<TrendingResults />);
+
+        expect(await screen.findByText('Trending data is temporarily unavailable')).toBeVisible();
+    });
+
+    test('says the data is unavailable when the request failed', async () => {
         vi.mocked(getTrending).mockResolvedValueOnce(null);
         render(<TrendingResults />);
 
-        expect(await screen.findByText('No trending projects right now')).toBeVisible();
+        expect(await screen.findByText('Trending data is temporarily unavailable')).toBeVisible();
     });
 });

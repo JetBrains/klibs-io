@@ -8,7 +8,12 @@ import { TrendingProject } from "@/app/types";
 import Container from "@/app/ui/container";
 import ProjectCardHorizontal from "@/app/ui/project-card-horizontal";
 import KodeeSpinner from "@/app/ui/kodee-spinner";
-import { TrendingSubtitle } from "@/app/ui/trending-view";
+import {
+    TRENDING_EMPTY_TEXT,
+    TRENDING_UNAVAILABLE_TEXT,
+    TrendingSubtitle,
+    isTrendingUnavailable,
+} from "@/app/ui/trending-view";
 import KodeeSad from "@/app/img/kodee/kodee-sad.png";
 
 export const TRENDING_PAGE_SIZE = 10;
@@ -18,6 +23,7 @@ export default function TrendingResults() {
     const [projects, setProjects] = useState<TrendingProject[]>([]);
     const [loading, setLoading] = useState(true);
     const [hasMore, setHasMore] = useState(false);
+    const [unavailable, setUnavailable] = useState(false);
     const nextPage = useRef(1);
     // Effects run twice in development; one request per page at a time keeps pages from repeating.
     const inFlight = useRef(false);
@@ -29,6 +35,8 @@ export default function TrendingResults() {
         const page = nextPage.current;
         const response = await getTrending(page, TRENDING_PAGE_SIZE);
         const results = response?.projects ?? [];
+        // Only the first page decides; a failed later page just ends the list.
+        if (page === 1) setUnavailable(isTrendingUnavailable(response));
         nextPage.current = page + 1;
         inFlight.current = false;
         setProjects(prev => [...prev, ...results]);
@@ -76,7 +84,7 @@ export default function TrendingResults() {
                         <Image src={KodeeSad} alt={"Sad Kodee"} className="rounded img-fluid" />
                     </div>
                     <div className="col-auto align-content-center order-md-last order-first pb-md-0 pb-5">
-                        <h4>No trending projects right now</h4>
+                        <h4>{unavailable ? TRENDING_UNAVAILABLE_TEXT : TRENDING_EMPTY_TEXT}</h4>
                     </div>
                 </div>
             )}
