@@ -1,4 +1,5 @@
 .card {
+    position: relative;
     /*Gap not working*/
     /*gap: 16px;*/
     display: flex !important;
@@ -185,4 +186,31 @@
 
 .licenseIcon {
     opacity: 0.3;
+}
+
+
+.projectLink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.projectLink::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    z-index: 1;
+}
+
+.card button, .card label {
+    position: relative;
+    z-index: 2;
+}
+
+.card .bodyWrapper, .card .headingWrapper, .card .headingLeftSideWrapper, .card .title, .card .projectLink {
+    position: static;
+}
+
+.card .headingRightSideWrapper {
+    top: 12px;
+    right: 16px;
 }

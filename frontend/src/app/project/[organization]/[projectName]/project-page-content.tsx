@@ -7,7 +7,7 @@ import styles from "./styles.module.css"
 import {getPackageCoordinates, hasTargetGroups, PackageOverview, ProjectDetails} from "@/app/types";
 import {ProjectBreadcrumb} from "@/app/ui/breadcrumb";
 import cn from "classnames";
-import {ReactNode, useEffect, useState} from "react";
+import {ReactNode, useEffect, useMemo, useState} from "react";
 
 import {textCn} from "@rescui/typography";
 import {cardCn} from "@rescui/card";
@@ -19,6 +19,8 @@ import {TabList, Tab, TabSeparator} from '@rescui/tab-list';
 import SidePopup from "@/app/ui/side-popup";
 import Tags from "@/app/ui/tags";
 import {ProjectInfo} from "@/app/ui/project-info";
+import LikeButton from "@/app/ui/like-button";
+import {useProjectLikesPage} from "@/app/ui/project-likes-provider";
 
 import Link from "next/link";
 import {PackageImporterDropdown} from "@/app/ui/package-importer-dropdown";
@@ -59,6 +61,8 @@ export default function Project({
     projectName,
 }: ProjectPageContentProps) {
     const [projectOverview] = useState<ProjectDetails>(initialProject);
+    const likeProjects = useMemo(() => [projectOverview], [projectOverview]);
+    useProjectLikesPage(likeProjects);
     const [projectPackages] = useState<PackageOverview[]>(initialPackages);
     const [projectReadme] = useState<string>(initialReadme);
 
@@ -117,6 +121,7 @@ export default function Project({
                                 >
                                     Suggest an edit
                                 </Link>
+                                <LikeButton projectId={projectOverview.id} likesCount={projectOverview.likesCount}/>
                             </div>
                         </div>
 

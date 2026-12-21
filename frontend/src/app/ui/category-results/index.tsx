@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Category, ProjectSearchResults } from "@/app/types";
 import { searchProjects } from "@/app/api";
 import Container from "@/app/ui/container";
+import {useProjectLikesPage} from "@/app/ui/project-likes-provider";
 import ProjectCardHorizontal from "@/app/ui/project-card-horizontal";
 import KodeeSpinner from "@/app/ui/kodee-spinner";
 import KodeeSad from "@/app/img/kodee/kodee-sad.png";
@@ -20,6 +21,7 @@ interface CategoryResultsProps {
 
 export default function CategoryResults({ category, searchQuery }: CategoryResultsProps) {
     const [projects, setProjects] = useState<ProjectSearchResults[]>([]);
+    useProjectLikesPage(projects);
     const [loading, setLoading] = useState(true);
     const [hasMore, setHasMore] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);

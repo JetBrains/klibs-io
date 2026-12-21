@@ -6,6 +6,7 @@ import {
     PackageOverview,
     PackageSearchResults,
     ProjectDetails,
+    ProjectLikeState,
     ProjectReference,
     ProjectSearchResults,
     SearchPackagesRequest,
@@ -17,7 +18,7 @@ import {
 
 export const getProjectById = async(id: number) => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${id}/details`, {
-        next: { revalidate: 600 }
+        cache: 'no-store'
     });
 
     return await res.json() as ProjectDetails;
@@ -35,7 +36,7 @@ export type ProjectDetailsResp = ProjectDetails | NotFoundException;
 
 export const getProjectDetails = async(ownerLogin: string, projectName: string): Promise<ProjectDetailsResp> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${ownerLogin}/${projectName}/details`, {
-        next: { revalidate: 600 }
+        cache: 'no-store'
     });
     if (!res.ok) {
         if (res.status === 404) return new NotFoundException(res);
@@ -129,7 +130,7 @@ export const compareProjects = async(projects: ProjectReference[]): Promise<Comp
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projects }),
-        next: { revalidate: 600 }
+        cache: 'no-store'
     });
     if (!res.ok) return null;
 
@@ -162,7 +163,7 @@ export const getProjectsCount = async (): Promise<string> => {
 
 export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | null> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/projects`, {
-        next: { revalidate: 3600 }
+        cache: 'no-store'
     });
 
     if (res.status !== 200) {
@@ -235,3 +236,36 @@ function toSearchPackagesRequest(searchParams: SearchParams): SearchPackagesRequ
 
     return request;
 }
+
+export class AuthenticationRequiredError extends Error {}
+
+function checkUserActionResponse(response: Response): void {
+    if (response.status === 401) throw new AuthenticationRequiredError();
+    if (!response.ok) throw new Error(`User action failed with ${response.status}`);
+}
+
+export const getProjectLikeStatus = async (projectIds: number[]): Promise<ProjectLikeState[]> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/project-likes/status`, {
+        method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({projectIds}),
+    });
+    checkUserActionResponse(res);
+
+    return (await res.json() as {projects: ProjectLikeState[]}).projects;
+};
+
+export const setProjectLiked = async (projectId: number, liked: boolean): Promise<ProjectLikeState> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/project-likes`, {
+        method: liked ? 'PUT' : 'DELETE',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({projectId}),
+    });
+    checkUserActionResponse(res);
+
+    return await res.json() as ProjectLikeState;
+};

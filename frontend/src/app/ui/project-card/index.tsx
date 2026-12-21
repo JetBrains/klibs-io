@@ -1,3 +1,5 @@
+'use client'
+
 import Link from "next/link";
 import { Fragment } from "react";
 import cn from 'classnames';
@@ -9,6 +11,7 @@ import { StarIcon, ReadIcon, WinIcon, RocketIcon } from '@rescui/icons';
 import PlatformTag from "@/app/ui/platform-tag";
 import CompareToggle from "@/app/ui/compare-toggle";
 import SearchTextWrap from "@/app/ui/search-text-wrap";
+import LikeButton from "@/app/ui/like-button";
 
 import styles from './styles.module.css';
 import { trackEvent, GAEvent } from "@/app/analytics";
@@ -21,7 +24,6 @@ interface ProjectCardProps {
 }
 
 export default function ProjectCard({ featuredProject, className, search }: ProjectCardProps) {
-	const projectLink = featuredProject ? getProjectLink(featuredProject) : null;
 	const isJetBrainsKotlinOwner = JETBRAINS_KOTLIN_OWNER_LOGINS.some(ownerLogin => ownerLogin === featuredProject?.ownerLogin);
 	const affiliation = isJetBrainsKotlinOwner
 		? {
@@ -45,8 +47,7 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 	const targetGroups = featuredProject?.targetGroups ? getTargetGroupNames(featuredProject.targetGroups) : [];
 
 	return (
-		// Solution for <Link> href error: https://stackoverflow.com/questions/66821351/nextjs-error-message-failed-prop-type-the-prop-href-expects-a-string-or-o
-		<Link
+		<div
 			className={cn(cardCn({
 				isClickable: true, paddings: 16, disableBorder: true
 			}), styles.card, className, {
@@ -56,9 +57,7 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 				[styles.androidxProject]: affiliation?.type === 'androidx' && !showGrantWinner && !showFeaturedProject,
 			})}
 			data-project-affiliation={affiliation?.type}
-			href={String(projectLink)}
 			title={featuredProject && featuredProject.name}
-			onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, { eventCategory: `${featuredProject?.name}` })}
 		>
 			{featuredProject &&
 				<>
@@ -74,7 +73,10 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 
 								{/*Title*/}
 								<h4 className={cn(textCn('rs-h4'), styles.title)}>
-									<SearchTextWrap search={search}>{featuredProject.name}</SearchTextWrap>
+									<Link href={getProjectLink(featuredProject)} className={styles.projectLink}
+                                        onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, {eventCategory: featuredProject.name})}>
+                                        <SearchTextWrap search={search}>{featuredProject.name}</SearchTextWrap>
+                                    </Link>
 								</h4>
 
 								{/*Author */}
@@ -141,11 +143,12 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 
 						{/*License*/}
 						<div className={styles.footerRow}>
+                            <LikeButton projectId={featuredProject.id} likesCount={featuredProject.likesCount}/>
 							<ReadIcon size={'m'} className={styles.licenseIcon} />
 							<p className={cn(textCn('rs-text-3'))}>
 								{featuredProject.licenseName || 'Unknown license'}
 							</p>
-							<div className={styles.compareToggle}>
+                            <div className={styles.compareToggle}>
 								<CompareToggle
 									ownerLogin={featuredProject.ownerLogin}
 									name={featuredProject.name}
@@ -155,6 +158,6 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 					</div>
 				</>
 			}
-		</Link>
+		</div>
 	);
 }

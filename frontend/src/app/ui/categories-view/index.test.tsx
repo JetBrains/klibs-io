@@ -43,7 +43,7 @@ const project = (id: number): ProjectSearchResults => ({
     name: `Project ${id}`,
     description: `Description ${id}`,
     scmLink: `https://github.com/example/project-${id}`,
-    scmStars: id,
+    likesCount: 0, scmStars: id,
     ownerType: 'organization',
     ownerLogin: 'example',
     licenseName: 'Apache-2.0',

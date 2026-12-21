@@ -4,10 +4,11 @@ import cn from 'classnames';
 import ProjectCardHorizontal from "@/app/ui/project-card-horizontal";
 import PackageCardHorizontal from "@/app/ui/package-card-horizontal";
 import KodeeSpinner from "@/app/ui/kodee-spinner";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PackageSearchResults, ProjectSearchResults, SearchParams } from "@/app/types";
 import { searchProjects, searchPackages } from "@/app/api";
 import Container from "@/app/ui/container";
+import {useProjectLikesPage} from "@/app/ui/project-likes-provider";
 
 import KodeeNotFound from '@/app/img/kodee/kodee-404.svg'
 
@@ -31,6 +32,9 @@ export function SearchResults({ filters, setFilters, updateURLFromState, isPacka
     const [currentPage, setPage] = useState(filters.page);
     const currentPageRef = useRef(currentPage);
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
+    const likeProjects = useMemo(() => isPackageSearch || (loading && !hasMore) ? [] : projects ?? [],
+        [isPackageSearch, loading, hasMore, projects]);
+    useProjectLikesPage(likeProjects);
 
     useEffect(() => {
         currentPageRef.current = currentPage;

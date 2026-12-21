@@ -4,6 +4,7 @@ export interface ProjectSearchResults {
 	description: null | string;
 	scmLink: string;
 	scmStars: number;
+	likesCount: number;
 	ownerType: 'author' | 'organization',
 	ownerLogin: string;
 	licenseName: string;
@@ -40,6 +41,7 @@ export interface ProjectReference {
 export interface CompareProjectResponse extends ProjectReference {
 	description: null | string;
 	scmStars: number;
+	likesCount: number;
 	licenseName: null | string;
 	latestReleaseVersion: null | string;
 	latestReleasePublishedAtMillis: null | number;
@@ -430,4 +432,10 @@ export interface CurrentUser {
 	displayName: string | null;
 	email: string | null;
 	avatarUrl: string | null;
+}
+
+export interface ProjectLikeState {
+    projectId: number;
+    likesCount: number;
+    likedByMe: boolean;
 }
