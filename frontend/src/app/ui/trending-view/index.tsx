@@ -25,14 +25,21 @@ const HOW_WE_PICK = (
     </div>
 );
 
+// Keeps the tooltip off the viewport edge on narrow screens; matches the page side gutter.
+const TOOLTIP_MODIFIERS = [{ name: 'preventOverflow' as const, options: { padding: 16 } }];
+
 /** The subtitle with the "How we pick" tooltip, shared by the home block and the trending page. */
 export function TrendingSubtitle() {
     return (
         <p className={`${textCn('rs-text-3')} ${styles.subtitle}`}>
-            Trending libraries in the last {TRENDING_WINDOW_DAYS} days by GitHub stars
-            <Tooltip placement="bottom" content={HOW_WE_PICK}>
-                <InfoOutlineIcon className={styles.infoIcon} size="s" tabIndex={0} aria-label="How we pick"/>
-            </Tooltip>
+            Trending libraries in the last {TRENDING_WINDOW_DAYS} days by GitHub{' '}
+            {/* Keeps the icon on the line with the last word instead of wrapping alone or floating at the edge. */}
+            <span className={styles.lastWord}>
+                stars
+                <Tooltip placement="bottom" content={HOW_WE_PICK} modifiers={TOOLTIP_MODIFIERS}>
+                    <InfoOutlineIcon className={styles.infoIcon} size="s" tabIndex={0} aria-label="How we pick"/>
+                </Tooltip>
+            </span>
         </p>
     );
 }
