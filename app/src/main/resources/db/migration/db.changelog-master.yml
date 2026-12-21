@@ -207,3 +207,5 @@ databaseChangeLog:
       file: db/migration/2026-Q4/2026-11-13_add_jetbrains_and_google_marker.yml
   - include:
       file: db/migration/2026-Q4/2026-11-16_update_androidx_room_descriptions.yml
+  - include:
+      file: db/migration/2026-Q4/2026-12-09_add_request_source_to_package_index_request.yml

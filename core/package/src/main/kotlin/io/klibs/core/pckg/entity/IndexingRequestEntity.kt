@@ -1,6 +1,7 @@
 package io.klibs.core.pckg.entity
 
 import io.klibs.core.pckg.enums.IndexingRequestStatus
+import io.klibs.core.pckg.enums.IndexingRequestSource
 import io.klibs.integration.maven.ScraperType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -47,6 +48,10 @@ data class IndexingRequestEntity(
     @Enumerated(EnumType.STRING)
     @Column(name = "scraper_type", nullable = false)
     val repo: ScraperType,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "request_source", nullable = false, length = 32)
+    val requestSource: IndexingRequestSource = IndexingRequestSource.UNKNOWN,
 
     @Column(name = "reindex", nullable = false)
     val reindex: Boolean = false,
