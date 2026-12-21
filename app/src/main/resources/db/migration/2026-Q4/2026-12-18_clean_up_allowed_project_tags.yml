@@ -1,5 +1,18 @@
 databaseChangeLog:
   - changeSet:
+        id: 2026-12-18-drop-synonyms-from-allowed-project-tags
+        author: zofia.zuzanna.wiora@jetbrains.com
+        comment: "KTL-5475: drop tag synonyms"
+        preConditions:
+          - onFail: MARK_RAN
+          - columnExists:
+              tableName: allowed_project_tags
+              columnName: synonyms
+        changes:
+          - dropColumn:
+              tableName: allowed_project_tags
+              columnName: synonyms
+  - changeSet:
       id: 2026-12-18-remove-selected-allowed-project-tags
       author: zofia.zuzanna.wiora@jetbrains.com
       comment: "KTL-5475: remove tags covered by package targets or with misleading usage"

@@ -24,8 +24,4 @@ data class AllowedTagEntity(
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "negative_cues", columnDefinition = "jsonb")
     val negativesCues: List<String> = emptyList(),
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "synonyms", columnDefinition = "jsonb")
-    val synonyms: List<String> = emptyList(),
 )

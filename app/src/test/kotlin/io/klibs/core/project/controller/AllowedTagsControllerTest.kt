@@ -37,16 +37,14 @@ class AllowedTagsControllerTest : SmokeTestBase() {
             name = tagName,
             definition = "A new tag definition",
             positiveCues = listOf("pos1", "pos2"),
-            negativesCues = listOf("neg1"),
-            synonyms = listOf("syn1")
+            negativesCues = listOf("neg1")
         )
 
         val creationRequest = AllowedTagCreationRequest(
             name = tag.name,
             definition = tag.definition,
             positiveCues = tag.positiveCues,
-            negativesCues = tag.negativesCues,
-            synonyms = tag.synonyms
+            negativesCues = tag.negativesCues
         )
 
         // Create
