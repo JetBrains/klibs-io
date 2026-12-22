@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
-    AuthenticationRequiredError, getCurrentUser, getProjectLikeStatus, setProjectLiked,
+    AuthenticationRequiredError, getCurrentUser, getProjectLikeStatus, setProjectLiked, signOut,
 } from '@/app/api';
 import {currentUser, projectLikeState} from '@/test/fixtures';
 import AuthenticationProvider, {useAuthenticationContext} from '@/app/ui/auth-provider';
@@ -37,6 +37,7 @@ function renderButtons(ids = [1]) {
 describe('Project likes', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(signOut).mockReset().mockResolvedValue('signed-out');
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(getProjectLikeStatus).mockReset().mockImplementation(async ids => ids.map(projectId =>
             projectLikeState({projectId, likesCount: 24, likedByMe: false})));
@@ -63,6 +64,29 @@ describe('Project likes', () => {
         expect(screen.queryByText('Done')).not.toBeInTheDocument();
         await act(async () => finish(currentUser()));
         expect(await screen.findByText('Done')).toBeInTheDocument();
+    });
+
+    test('keeps the like highlighted and blocks shared actions while leaving for Hub', async () => {
+        vi.mocked(signOut).mockResolvedValue('redirecting');
+        vi.mocked(getProjectLikeStatus).mockResolvedValue([projectLikeState()]);
+        render(<AuthenticationProvider><ProjectLikesProvider>
+            <LikesPage projects={[{id: 1, likesCount: 25}]}>
+                <LikeButton projectId={1} likesCount={25}/>
+                <UserActionProbe/>
+            </LikesPage>
+        </ProjectLikesProvider></AuthenticationProvider>);
+        const like = await screen.findByRole('button', {name: 'Unlike project'});
+        await waitFor(() => expect(like).toBeEnabled());
+        await userEvent.click(screen.getByRole('button', {name: 'Log out'}));
+
+        expect(like).toHaveAttribute('aria-pressed', 'true');
+        expect(like).toHaveTextContent('25');
+        await userEvent.click(screen.getByRole('button', {name: 'Run action'}));
+        expect(screen.queryByText('Done')).not.toBeInTheDocument();
+        await userEvent.click(like);
+        await waitFor(() => expect(like).toHaveAttribute('aria-pressed', 'true'));
+        expect(like).toHaveTextContent('25');
+        expect(setProjectLiked).not.toHaveBeenCalled();
     });
 
     test('a guest sees a sign-in notification and stays on the current page', async () => {
@@ -341,11 +365,14 @@ describe('Project likes', () => {
 });
 
 function UserActionProbe() {
-    const {runAuthenticatedAction} = useAuthenticationContext();
+    const {runAuthenticatedAction, logout} = useAuthenticationContext();
     const [done, setDone] = useState(false);
-    return <button onClick={() => runAuthenticatedAction(async () => setDone(true))}>
-        {done ? 'Done' : 'Run action'}
-    </button>;
+    return <>
+        <button onClick={() => runAuthenticatedAction(async () => setDone(true))}>
+            {done ? 'Done' : 'Run action'}
+        </button>
+        <button onClick={logout}>Log out</button>
+    </>;
 }
 
 function LikesPage({projects, children}: {
