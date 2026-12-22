@@ -33,6 +33,13 @@ class HubAuthenticationServiceTest {
     }
 
     @Test
+    fun `builds browser logout for this client without a return redirect`() {
+        val uri = service().createLogoutUri()
+
+        assertEquals("${server.baseUrl}/api/rest/oauth2/logout?client_id=klibs-client", uri.toString())
+    }
+
+    @Test
     fun `exchanges the code as a public client with PKCE then obtains the Hub subject`() {
         val uut = service()
 

@@ -337,6 +337,10 @@ Existing anonymous browsing and Basic-auth operator/admin flows must keep workin
     NOT clear the cookie or delete the session.
   - **FR-017:** `POST /auth/sign-out` with a klibs session cookie and trusted Origin MUST clear the klibs session cookie and
     return `204`; missing or already-expired DB sessions are treated as an idempotent success.
+    Successful sign-out responses include the provider logout URL in the CORS-exposed `Location` header.
+    The frontend navigates there after local sign-out to end the provider's browser session; the provider controls the
+    final page. No automatic return to klibs.io or sign-out from every JetBrains service or external identity provider
+    is guaranteed.
 
   </details>
 
