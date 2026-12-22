@@ -7,6 +7,7 @@ import io.klibs.integration.hub.enums.HubAuthenticationFailure
 import io.klibs.integration.hub.exception.HubAuthenticationException
 import io.klibs.integration.hub.service.HubAuthenticationService
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -33,10 +34,12 @@ class HubAuthenticationServiceTest {
     }
 
     @Test
-    fun `builds browser logout for this client without a return redirect`() {
-        val uri = service().createLogoutUri()
+    fun `builds browser logout that returns to the klibs sign-in endpoint`() {
+        val url = service().createLogoutUri().toString().toHttpUrl()
 
-        assertEquals("${server.baseUrl}/api/rest/oauth2/logout?client_id=klibs-client", uri.toString())
+        assertEquals("${server.baseUrl}/api/rest/oauth2/logout", url.newBuilder().query(null).build().toString())
+        assertEquals("klibs-client", url.queryParameter("client_id"))
+        assertEquals("https://api.example/auth/hub/sign-in", url.queryParameter("post_logout_redirect_uri"))
     }
 
     @Test

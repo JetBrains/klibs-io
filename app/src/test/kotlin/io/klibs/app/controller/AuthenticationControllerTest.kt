@@ -188,7 +188,7 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
         }.andExpect {
             status { isNoContent() }
             header {
-                string(HttpHeaders.LOCATION, "https://hub.example/hub/api/rest/oauth2/logout?client_id=test-klibs-client")
+                string(HttpHeaders.LOCATION, HUB_LOGOUT_URL)
             }
             header { string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.LOCATION) }
             header { string(HttpHeaders.CACHE_CONTROL, containsString("no-store")) }
@@ -271,7 +271,7 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
         }.andExpect {
             status { isNoContent() }
             header {
-                string(HttpHeaders.LOCATION, "https://hub.example/hub/api/rest/oauth2/logout?client_id=test-klibs-client")
+                string(HttpHeaders.LOCATION, HUB_LOGOUT_URL)
             }
             header { string(HttpHeaders.CACHE_CONTROL, containsString("no-store")) }
             header { doesNotExist(HttpHeaders.SET_COOKIE) }
@@ -304,6 +304,8 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
     private fun profileCookie(cookie: ResponseCookie) = Cookie(cookie.name, cookie.value)
 
     private companion object {
+        const val HUB_LOGOUT_URL = "https://hub.example/hub/api/rest/oauth2/logout?client_id=test-klibs-client" +
+            "&post_logout_redirect_uri=https%3A%2F%2Fapi.example%2Fauth%2Fhub%2Fsign-in"
         val IDENTITY = ExternalUserIdentity("hub-user-42")
         val OTHER_IDENTITY = ExternalUserIdentity("another-hub-user")
     }
