@@ -5,6 +5,7 @@ import io.klibs.integration.hub.configuration.properties.HubAuthenticationProper
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
@@ -36,6 +37,7 @@ class UserAuthenticationCorsConfiguration {
         allowedOrigins = listOf(trustedOrigin)
         this.allowedMethods = allowedMethods
         allowedHeaders = listOf(CorsConfiguration.ALL)
+        exposedHeaders = listOf(HttpHeaders.LOCATION)
         allowCredentials = true
     }
 
