@@ -362,6 +362,63 @@ describe('Project likes', () => {
         render(buttons([1], 25));
         expect(await screen.findByRole('button', {name: 'Unlike project'})).toHaveTextContent('25');
     });
+
+    describe('loading more results', () => {
+        const firstPage = [{id: 1, likesCount: 24}];
+        const bothPages = [...firstPage, {id: 2, likesCount: 7}];
+
+        function results(projects: typeof firstPage) {
+            return <AuthenticationProvider><ProjectLikesProvider>
+                <LikesPage projects={projects}>
+                    {projects.map(({id, likesCount}) => <LikeButton key={id} projectId={id} likesCount={likesCount}/>)}
+                </LikesPage>
+            </ProjectLikesProvider></AuthenticationProvider>;
+        }
+
+        async function renderFirstPageAndLike() {
+            const view = render(results(firstPage));
+            const button = screen.getByRole('button');
+            await waitFor(() => expect(button).toBeEnabled());
+            await userEvent.click(button);
+            await waitFor(() => expect(button).toHaveTextContent('25'));
+            return {view, button};
+        }
+
+        test('keeps the loaded likes and requests only the added projects', async () => {
+            const {view, button} = await renderFirstPageAndLike();
+            let finish!: (value: ReturnType<typeof projectLikeState>[]) => void;
+            vi.mocked(getProjectLikeStatus).mockReturnValue(new Promise(resolve => {finish = resolve;}));
+
+            view.rerender(results(bothPages));
+
+            expect(button).toHaveAttribute('aria-pressed', 'true');
+            expect(button).toHaveTextContent('25');
+            expect(getProjectLikeStatus).toHaveBeenLastCalledWith([2]);
+            await act(async () => finish([projectLikeState({projectId: 2, likesCount: 8})]));
+            const added = screen.getAllByRole('button')[1];
+            await waitFor(() => expect(added).toBeEnabled());
+            expect(added).toHaveAttribute('aria-pressed', 'true');
+            expect(added).toHaveTextContent('8');
+            expect(button).toHaveAttribute('aria-pressed', 'true');
+            expect(button).toHaveTextContent('25');
+        });
+
+        test('returning to the tab meanwhile refreshes every project', async () => {
+            const {view, button} = await renderFirstPageAndLike();
+            vi.mocked(getProjectLikeStatus).mockReturnValueOnce(new Promise(() => {}))
+                .mockResolvedValue([
+                    projectLikeState({projectId: 1, likesCount: 30, likedByMe: false}),
+                    projectLikeState({projectId: 2, likesCount: 8}),
+                ]);
+            view.rerender(results(bothPages));
+
+            fireEvent(window, new Event('online'));
+
+            await waitFor(() => expect(button).toHaveTextContent('30'));
+            expect(getProjectLikeStatus).toHaveBeenLastCalledWith([1, 2]);
+            expect(button).toHaveAttribute('aria-pressed', 'false');
+        });
+    });
 });
 
 function UserActionProbe() {

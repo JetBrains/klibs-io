@@ -44,6 +44,11 @@ export function useProjectLikesPage(projects: readonly PageProject[]) {
     useEffect(() => registerPageProjects?.(projects), [registerPageProjects, projects]);
 }
 
+// Loading more results appends projects to the same list; any other change is a new page.
+function startsWithProjects(projects: readonly PageProject[], previous: readonly PageProject[]) {
+    return projects === previous || previous.every((project, index) => project === projects[index]);
+}
+
 async function loadStatuses(projects: readonly PageProject[]) {
     const ids = [...new Set(projects.map(project => project.id))];
     const batches = Array.from({length: Math.ceil(ids.length / MAX_STATUS_PROJECTS)}, (_, i) =>
@@ -60,31 +65,34 @@ function EnabledProjectLikesProvider({children}: {children: ReactNode}) {
     const [savingProjectIds, setSavingProjectIds] = useState(new Set<number>());
     const savingProjectsRef = useRef(new Set<number>());
     const writesStarted = useRef(0);
+    if (loaded && !startsWithProjects(pageProjects, loaded.projects)) setLoaded(undefined);
+    // Appended projects need only their own statuses; a refresh or another account needs all of them.
+    const loadedCount = loaded?.status === 'ready' && loaded.userId === userId ? loaded.projects.length : 0;
     const currentPageLoaded = loaded?.projects === pageProjects && loaded?.userId === userId;
     const needsLoad = !currentPageLoaded || loaded?.status === 'loading';
     const reload = useCallback(() => setLoaded(current => current ? {...current, status: 'loading'} : current), []);
 
     const registerPageProjects = useCallback((projects: readonly PageProject[]) => {
         setPageProjects(projects);
-        return () => {
-            setPageProjects(current => current === projects ? EMPTY_PROJECTS : current);
-            setLoaded(current => current?.projects === projects ? undefined : current);
-        };
+        return () => setPageProjects(current => current === projects ? EMPTY_PROJECTS : current);
     }, []);
 
     useEffect(() => {
         if (!userId || !pageProjects.length || savingProjectsRef.current.size || !needsLoad) return;
         let active = true;
         const writesBeforeLoad = writesStarted.current;
-        loadStatuses(pageProjects)
+        loadStatuses(pageProjects.slice(loadedCount))
             .then(states => {
                 if (!active || writesStarted.current !== writesBeforeLoad) return;
-                setLoaded({
+                setLoaded(current => ({
                     projects: pageProjects,
                     userId,
                     status: 'ready',
-                    states: new Map(states.map(({projectId, ...state}) => [projectId, state])),
-                });
+                    states: new Map([
+                        ...(loadedCount && current ? current.states : []),
+                        ...states.map(({projectId, ...state}) => [projectId, state] as const),
+                    ]),
+                }));
             })
             .catch(error => {
                 if (!active || writesStarted.current !== writesBeforeLoad) return;
@@ -97,7 +105,7 @@ function EnabledProjectLikesProvider({children}: {children: ReactNode}) {
                 }));
             });
         return () => { active = false; };
-    }, [userId, pageProjects, savingProjectIds.size, needsLoad, expireSession]);
+    }, [userId, pageProjects, loadedCount, savingProjectIds.size, needsLoad, expireSession]);
 
     useEffect(() => {
         if (!userId || !pageProjects.length) return;
@@ -144,7 +152,7 @@ function EnabledProjectLikesProvider({children}: {children: ReactNode}) {
         const state = loaded?.states.get(id);
         return {
             projectId: id,
-            likesCount: loaded?.projects === pageProjects ? state?.likesCount ?? fallbackCount : fallbackCount,
+            likesCount: state?.likesCount ?? fallbackCount,
             likedByMe: loaded?.userId === userId && (state?.likedByMe ?? false),
         };
     }
