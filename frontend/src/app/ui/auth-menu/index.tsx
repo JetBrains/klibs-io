@@ -20,7 +20,6 @@ interface AuthMenuProps {
 
 export default function AuthMenu({user, isSigningOut, onSignOut, className}: AuthMenuProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const [activateFirstItem, setActivateFirstItem] = useState(false);
     const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
     const avatarUrl = user.avatarUrl !== failedAvatarUrl ? user.avatarUrl : null;
     const initials = getInitials(user.displayName || user.email || '');
@@ -32,11 +31,7 @@ export default function AuthMenu({user, isSigningOut, onSignOut, className}: Aut
             trigger={({ref}) => (
                 <button ref={ref} type="button" aria-label="Account menu" aria-haspopup="menu" aria-expanded={isOpen}
                     className={cn(styles.trigger, className)}
-                    onClick={event => {
-                        // Keyboard and assistive activation produce clicks with detail=0.
-                        setActivateFirstItem(event.detail === 0);
-                        setIsOpen(open => !open);
-                    }}>
+                    onClick={() => setIsOpen(open => !open)}>
                     {avatarUrl ?
                         // Avatars come from the provider at runtime; load them directly without an image proxy.
                         // eslint-disable-next-line @next/next/no-img-element
@@ -47,8 +42,9 @@ export default function AuthMenu({user, isSigningOut, onSignOut, className}: Aut
                         </span> : <PersonIcon aria-hidden="true"/>}
                 </button>
             )}>
+            {/* Log out is the only item, so preselecting it would let a double or held Enter sign the user out. */}
             <Menu className={styles.list} role="menu" aria-label="Account menu" theme="dark" size="s"
-                enableKeyboardNavigation activateFirstItem={activateFirstItem}>
+                enableKeyboardNavigation>
                 <GroupHeader className={styles.profile} text={
                     <span className={cn(textCn('rs-text-3'), styles.details)}>
                         <strong className={styles.name}>{user.displayName || 'Your account'}</strong>

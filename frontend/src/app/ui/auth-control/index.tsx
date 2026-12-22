@@ -66,6 +66,8 @@ function AuthControlContent({className}: { className?: string }) {
         event.currentTarget.href = getSignInUrl(currentReturnTo());
     }
     async function onSignOut() {
+        // A held Enter keeps clicking the item even while it is marked as disabled.
+        if (auth.isSigningOut) return;
         closeToast();
         const signedOut = await auth.logout();
         if (!signedOut) showToast(SIGN_OUT_ERROR_MESSAGE);

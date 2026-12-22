@@ -80,3 +80,8 @@
     background: var(--w5);
     color: #fff;
 }
+
+/* The panel clips the global focus ring to a strip above the item; the background already shows focus. */
+.item.item > [role="menuitem"]:focus-visible {
+    box-shadow: none;
+}
