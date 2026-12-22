@@ -31,6 +31,9 @@ data class CompareProjectResponse(
     )
     val scmStars: Int,
 
+    @field:Schema(description = "Number of users who like this project", example = "2456")
+    val likesCount: Long,
+
     @field:Schema(
         description = "Name of the license reported by the project's SCM repository",
         example = "Apache License 2.0"

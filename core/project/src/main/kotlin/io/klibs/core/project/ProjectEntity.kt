@@ -14,6 +14,7 @@ data class ProjectEntity(
     val latestVersionTs: Instant,
 
     val dependentCount: Int = 0,
+    val likesCount: Long = 0,
 ) {
     val idNotNull: Int get() = requireNotNull(id)
 }

@@ -18,6 +18,34 @@ class ProjectRepositoryJdbcTest : BaseUnitWithDbLayerTest() {
     @Autowired
     private lateinit var repository: ProjectRepository
 
+    @Autowired
+    private lateinit var projectLikeRepository: ProjectLikeRepository
+
+    @Test
+    fun `new projects start with zero likes`() {
+        val project = repository.insert(project(null))
+
+        val stored = projectLikeRepository.findCounts(listOf(project.idNotNull)).single()
+        assertEquals(0L, stored.likesCount)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["id", "scmRepoId", "ownerAndName", "comparison", "repoAndName", "noDescription", "noTags"])
+    fun `project lookups read the stored like count`(lookup: String) {
+        val project = repository.insert(project("# README").copy(likesCount = 7))
+        val stored = when (lookup) {
+            "id" -> repository.findById(project.idNotNull)
+            "scmRepoId" -> repository.findByScmRepoId(project.scmRepoId)
+            "ownerAndName" -> repository.findByNameAndOwnerLogin(project.name, "retry-test")
+            "comparison" -> repository.findManyByProjectNameAndOwnerLogin(listOf(project.name to "retry-test")).single()
+            "repoAndName" -> repository.findByNameAndScmRepoId(project.name, project.scmRepoId)
+            "noDescription" -> repository.findWithoutDescription()
+            "noTags" -> repository.findWithoutTags()
+            else -> error("Unknown lookup: $lookup")
+        }
+        assertEquals(7L, stored?.likesCount)
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["", "# Existing README"])
     fun `empty README can be persisted and replaces previous content`(initialReadme: String) {

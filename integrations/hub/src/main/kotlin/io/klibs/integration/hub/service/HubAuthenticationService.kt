@@ -47,6 +47,15 @@ class HubAuthenticationService(
             .build()
             .toUri()
 
+    fun createLogoutUri(): URI =
+        baseUrl.toHttpUrl().newBuilder()
+            .addPathSegments("api/rest/oauth2/logout")
+            .addQueryParameter("client_id", properties.clientId)
+            // Start a fresh klibs login after Hub ends its session.
+            .addQueryParameter("post_logout_redirect_uri", URI(properties.callbackUrl).resolve("sign-in").toString())
+            .build()
+            .toUri()
+
     fun authenticate(code: String, codeVerifier: String): HubUserDTO {
         try {
             val tokenResponse = execute(tokenRequest(code, codeVerifier), TOKEN_ENDPOINT, ::parseTokenResponse)

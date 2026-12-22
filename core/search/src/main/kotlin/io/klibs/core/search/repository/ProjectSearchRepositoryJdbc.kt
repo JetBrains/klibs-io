@@ -53,7 +53,7 @@ class ProjectSearchRepositoryJdbc(
         val sql = buildString {
             append("SELECT project_id, owner_type, owner_login, repo_name, name, stars, license_name, latest_version")
             append(", latest_version_ts, plain_description, tags, markers, dependent_count, health_score")
-            append(", dates.created_ts, dates.last_activity_ts")
+            append(", details.created_ts, details.last_activity_ts, details.likes_count")
 
             // For debugging and testing purposes
             append(", targets_vector")
@@ -66,7 +66,7 @@ class ProjectSearchRepositoryJdbc(
                 )
             }
             appendLine(" FROM project_index")
-            appendLine(projectDatesJoin("project_index"))
+            appendLine(projectDetailsJoin("project_index"))
 
             var prefix = "WHERE"
 
@@ -197,7 +197,7 @@ class ProjectSearchRepositoryJdbc(
                    pi.project_id, pi.owner_type, pi.owner_login, pi.repo_name, pi.name,
                    pi.stars, pi.license_name, pi.latest_version, pi.latest_version_ts,
                    pi.plain_description, pi.tags, pi.markers, pi.targets_vector, pi.dependent_count, pi.health_score,
-                   dates.created_ts, dates.last_activity_ts
+                   details.created_ts, details.last_activity_ts, details.likes_count
             FROM category c
             LEFT JOIN LATERAL (
                 SELECT * FROM project_index
@@ -205,7 +205,7 @@ class ProjectSearchRepositoryJdbc(
                 ORDER BY  stars DESC, project_id
                 LIMIT :limit
             ) pi ON true
-            LEFT ${projectDatesJoin("pi")}
+            LEFT ${projectDetailsJoin("pi")}
             ORDER BY c.id, pi.stars DESC NULLS LAST, pi.project_id NULLS LAST
         """.trimIndent()
 
@@ -240,14 +240,14 @@ class ProjectSearchRepositoryJdbc(
 
     private companion object {
 
-        private fun projectDatesJoin(indexAlias: String) = """
+        private fun projectDetailsJoin(indexAlias: String) = """
             JOIN LATERAL (
-                SELECT repo.created_ts,
+                SELECT repo.created_ts, p.likes_count,
                        CASE WHEN $indexAlias.owner_login = 'androidx' THEN $indexAlias.latest_version_ts
                             ELSE repo.last_activity_ts END AS last_activity_ts
                 FROM project p JOIN scm_repo repo ON repo.id = p.scm_repo_id
                 WHERE p.id = $indexAlias.project_id
-            ) dates ON true
+            ) details ON true
         """.trimIndent()
 
         private val PROJECT_OVERVIEW_ROW_MAPPER = RowMapper<SearchProjectResult> { rs, _ ->
@@ -257,6 +257,7 @@ class ProjectSearchRepositoryJdbc(
                 repoName = rs.getString("repo_name"),
                 description = rs.getString("plain_description"),
                 vcsStars = rs.getInt("stars"),
+                likesCount = rs.getLong("likes_count"),
                 ownerType = ScmOwnerType.findBySerializableName(rs.getString("owner_type")),
                 ownerLogin = rs.getString("owner_login"),
                 licenseName = rs.getString("license_name"),

@@ -6,6 +6,7 @@ import {
     PackageOverview,
     PackageSearchResults,
     ProjectDetails,
+    ProjectLikeState,
     ProjectReference,
     ProjectSearchResults,
     SearchPackagesRequest,
@@ -189,13 +190,19 @@ export const getCurrentUser = async (): Promise<CurrentUser | null | undefined> 
     return await res.json() as CurrentUser;
 };
 
-export const signOut = async (): Promise<boolean> => {
+export const signOut = async (): Promise<'signed-out' | 'redirecting' | 'failed'> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/sign-out`, {
         method: 'POST',
         credentials: 'include'
     });
 
-    return res.ok;
+    // Hub must receive a browser navigation to end its own session.
+    const logoutUrl = res.headers.get('Location');
+    if (res.ok && logoutUrl) {
+        window.location.assign(logoutUrl);
+        return 'redirecting';
+    }
+    return res.ok ? 'signed-out' : 'failed';
 };
 
 // Paging stays in the query string on both search endpoints; everything else moves to the body.
@@ -235,3 +242,36 @@ function toSearchPackagesRequest(searchParams: SearchParams): SearchPackagesRequ
 
     return request;
 }
+
+export class AuthenticationRequiredError extends Error {}
+
+function checkUserActionResponse(response: Response): void {
+    if (response.status === 401) throw new AuthenticationRequiredError();
+    if (!response.ok) throw new Error(`User action failed with ${response.status}`);
+}
+
+export const getProjectLikeStatus = async (projectIds: number[]): Promise<ProjectLikeState[]> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/project-likes/status`, {
+        method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({projectIds}),
+    });
+    checkUserActionResponse(res);
+
+    return (await res.json() as {projects: ProjectLikeState[]}).projects;
+};
+
+export const setProjectLiked = async (projectId: number, liked: boolean): Promise<ProjectLikeState> => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/project-likes`, {
+        method: liked ? 'PUT' : 'DELETE',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({projectId}),
+    });
+    checkUserActionResponse(res);
+
+    return await res.json() as ProjectLikeState;
+};

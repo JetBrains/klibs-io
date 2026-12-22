@@ -114,6 +114,9 @@ data class ProjectDetailsDTO(
     )
     val scmStars: Int,
 
+    @field:Schema(description = "Number of users who like this project", example = "2456")
+    val likesCount: Long,
+
     @Schema(
         description = "Epoch millis of when the this project was first created. Same as SCM creation date.",
         example = "1725375720000"

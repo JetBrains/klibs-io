@@ -23,7 +23,7 @@ describe('ProjectCard owner affiliation', () => {
     ])('keeps the blue card styling without a Kotlin logo for $ownerLogin', ({ ownerLogin }) => {
         render(<ProjectCard featuredProject={projectSearchResult({ ownerLogin, targetGroups: {} })} />);
 
-        const card = screen.getByRole('link');
+        const card = screen.getByRole('link').closest('[title]')!;
         expect(screen.queryByLabelText('Kotlin logo')).not.toBeInTheDocument();
         expect(screen.queryByText('JetBrains / Kotlin')).not.toBeInTheDocument();
         expect(screen.queryByText('AndroidX')).not.toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('ProjectCard owner affiliation', () => {
     test('adds green highlighting without Android branding to AndroidX cards', () => {
         render(<ProjectCard featuredProject={projectSearchResult({ ownerLogin: 'androidx', targetGroups: {} })} />);
 
-        const card = screen.getByRole('link');
+        const card = screen.getByRole('link').closest('[title]')!;
         expect(screen.queryByLabelText('Android robot logo')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Kotlin logo')).not.toBeInTheDocument();
         expect(card).toHaveAttribute('data-project-affiliation', 'androidx');
@@ -51,7 +51,7 @@ describe('ProjectCard owner affiliation', () => {
         expect(screen.getByText('Kotlin grant winner')).toBeInTheDocument();
         expect(screen.queryByText('JetBrains / Kotlin')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Kotlin logo')).not.toBeInTheDocument();
-        expect(screen.getByRole('link')).toHaveAttribute('data-project-affiliation', 'jetbrains-kotlin');
+        expect(screen.getByRole('link').closest('[title]')).toHaveAttribute('data-project-affiliation', 'jetbrains-kotlin');
     });
 
     test('does not infer an affiliation from another owner', () => {

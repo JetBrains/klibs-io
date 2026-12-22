@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - changeSet:
+      id: add project likes counter
+      author: daniel.volostnov@jetbrains.com
+      comment: Store the number of users who like each project
+      preConditions:
+        - onFail: HALT
+        - tableExists:
+            tableName: project
+        - not:
+            columnExists:
+              tableName: project
+              columnName: likes_count
+        - sqlCheck:
+            expectedResult: 0
+            sql: |
+              SELECT COUNT(*) FROM pg_constraint
+              WHERE conrelid = 'project'::regclass
+                AND conname = 'check_project_likes_count'
+      changes:
+        - addColumn:
+            tableName: project
+            columns:
+              - column:
+                  name: likes_count
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE project ADD CONSTRAINT check_project_likes_count CHECK (likes_count >= 0)
+
+  - changeSet:
+      id: create project likes
+      author: daniel.volostnov@jetbrains.com
+      comment: Store one like per project and user
+      preConditions:
+        - onFail: HALT
+        - tableExists:
+            tableName: project
+        - tableExists:
+            tableName: klibs_user
+        - not:
+            tableExists:
+              tableName: project_like
+      changes:
+        - createTable:
+            tableName: project_like
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: project_id
+                  type: INT
+                  constraints:
+                    nullable: false
+                    referencedTableName: project
+                    referencedColumnNames: id
+                    foreignKeyName: foreign_key_project_like_project_id
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    referencedTableName: klibs_user
+                    referencedColumnNames: id
+                    foreignKeyName: foreign_key_project_like_user_id
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: project_like
+            columnNames: project_id, user_id
+            constraintName: unique_project_like_project_user
+        - createIndex:
+            tableName: project_like
+            indexName: idx_project_like_user_id
+            columns:
+              - column:
+                  name: user_id

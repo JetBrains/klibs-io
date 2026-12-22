@@ -44,8 +44,7 @@ class ProjectService(
 
     @Transactional(readOnly = true)
     fun getProjectDetailsByNames(pairs: List<Pair<String, String>>): List<ProjectDetails> {
-        val projectEntities = projectRepository.findManyByProjectNameAndOwnerLogin(pairs)
-        return projectEntities.mapNotNull { buildProjectDetails(it) }
+        return projectRepository.findManyByProjectNameAndOwnerLogin(pairs).mapNotNull(::buildProjectDetails)
     }
 
     @Transactional(readOnly = true)
@@ -236,6 +235,7 @@ private fun ProjectEntity.toDetails(
         archivedAt = scmRepositoryEntity.archivedAt,
         hasReadme = projectEntity.minimizedReadme != null,
         stars = scmRepositoryEntity.stars,
+        likesCount = projectEntity.likesCount,
         createdAt = scmRepositoryEntity.createdTs,
         openIssues = scmRepositoryEntity.openIssues,
         lastActivityAt = if (scmRepositoryEntity.ownerLogin == AndroidxReadmeProvider.OWNER_NAME) {

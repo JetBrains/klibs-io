@@ -108,15 +108,15 @@ class SearchService(
 
     @Transactional(readOnly = true)
     fun searchByCategories(limit: Int): List<CategoryWithProjects> {
-        return projectIndexJdbc.findCategoriesWithProjects(limit)
-            .map { (category, projects) ->
-                CategoryWithProjects(
-                    categoryName = category.name,
-                    subtitle = category.subtitle,
-                    categoryMarkers = category.markers,
-                    projects = projects,
-                )
-            }
+        val categories = projectIndexJdbc.findCategoriesWithProjects(limit)
+        return categories.map { (category, projects) ->
+            CategoryWithProjects(
+                categoryName = category.name,
+                subtitle = category.subtitle,
+                categoryMarkers = category.markers,
+                projects = projects,
+            )
+        }
     }
 
     private fun refreshProjectIndexView() {

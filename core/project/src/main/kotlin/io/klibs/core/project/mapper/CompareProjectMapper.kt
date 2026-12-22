@@ -13,6 +13,7 @@ class CompareProjectMapper {
             projectName = details.name,
             description = details.description,
             scmStars = details.stars,
+            likesCount = details.likesCount,
             licenseName = details.licenseName,
             latestReleaseVersion = details.latestReleaseVersion,
             latestReleasePublishedAtMillis = details.latestReleasePublishedAt?.toEpochMilli(),

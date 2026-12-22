@@ -21,7 +21,7 @@ describe('ProjectCardHorizontal owner affiliation', () => {
     ])('highlights $ownerLogin projects', ({ ownerLogin, affiliation, className }) => {
         render(<ProjectCardHorizontal project={projectSearchResult({ ownerLogin, targetGroups: {} })} />);
 
-        const card = screen.getByRole('link');
+        const card = screen.getByRole('link').closest('[title]')!;
         expect(card).toHaveAttribute('data-project-affiliation', affiliation);
         expect(card.className).toMatch(new RegExp(className));
     });
@@ -29,7 +29,7 @@ describe('ProjectCardHorizontal owner affiliation', () => {
     test('does not infer an affiliation for other owners', () => {
         render(<ProjectCardHorizontal project={projectSearchResult({ ownerLogin: 'Google', targetGroups: {} })} />);
 
-        const card = screen.getByRole('link');
+        const card = screen.getByRole('link').closest('[title]')!;
         expect(card).not.toHaveAttribute('data-project-affiliation');
         expect(card.className).not.toMatch(/jetbrainsProject|androidxProject/);
     });
@@ -44,7 +44,7 @@ describe('ProjectCardHorizontal owner affiliation', () => {
             targetGroups: {},
         })} />);
 
-        const card = screen.getByRole('link');
+        const card = screen.getByRole('link').closest('[title]')!;
         expect(screen.getByText('Kotlin grant winner')).toBeInTheDocument();
         expect(card).toHaveAttribute('data-project-affiliation', affiliation);
         expect(card.className).toMatch(/grantProject/);

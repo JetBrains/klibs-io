@@ -46,6 +46,7 @@ data class ProjectDetails(
     val markers: List<MarkerType>,
 
     val ossHealthScore: Int?,
+    val likesCount: Long = 0,
 ) {
     private val isAndroidx: Boolean get() = ownerLogin == ANDROIDX_OWNER
 

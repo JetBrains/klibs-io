@@ -26,3 +26,10 @@ export function parseCompareParams(value: string | string[] | undefined): Projec
         return ownerLogin && projectName && rest.length === 0 ? [{ownerLogin, projectName}] : [];
     });
 }
+
+// Keep the current query and anchor, but do not repeat an error from an earlier sign-in attempt.
+export function currentReturnTo(): string {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('signInError');
+    return url.pathname + url.search + url.hash;
+}

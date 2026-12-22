@@ -4,6 +4,7 @@ import React from "react";
 import {OwnerAuthor, ProjectSearchResults} from "@/app/types";
 import Image from "next/image";
 import ProjectCard from "@/app/ui/project-card";
+import {useProjectLikesPage} from "@/app/ui/project-likes-provider";
 import Container from "@/app/ui/container";
 import {CompanyIcon, ExternalIcon, GitHubIcon, LocationIcon, TeamIcon, TwitterIcon} from "@rescui/icons";
 
@@ -15,6 +16,7 @@ interface AuthorPageContentProps {
 export default function Author({initialAuthor, initialProjects}: AuthorPageContentProps) {
     const author = initialAuthor;
     const projects = initialProjects;
+    useProjectLikesPage(projects);
 
     return (
         <Container mode={"container"} className="padding-top-medium padding-bottom-large">
