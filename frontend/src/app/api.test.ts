@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { getCurrentUser, searchProjects } from '@/app/api';
+import { getCurrentUser, searchProjects, signOut } from '@/app/api';
 import { currentUser } from '@/test/fixtures';
 
 afterEach(() => {
@@ -52,4 +52,18 @@ test.each([403, 429, 500, 503])('reports a retriable current user failure (statu
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {status})));
 
     await expect(getCurrentUser()).rejects.toThrow();
+});
+
+
+test.each([204, 403, 500])('navigates to provider logout only after local sign-out succeeds (status %i)', async status => {
+    const logoutUrl = 'https://hub.example/hub/api/rest/oauth2/logout?client_id=klibs-io';
+    let browserUrl = 'https://klibs.example/';
+    vi.stubGlobal('window', {location: {assign: (url: string) => { browserUrl = url; }}});
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {
+        status,
+        headers: {Location: logoutUrl},
+    })));
+
+    await expect(signOut()).resolves.toBe(status === 204);
+    expect(browserUrl).toBe(status === 204 ? logoutUrl : 'https://klibs.example/');
 });
