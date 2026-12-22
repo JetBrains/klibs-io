@@ -195,6 +195,9 @@ export const signOut = async (): Promise<boolean> => {
         credentials: 'include'
     });
 
+    // Hub must receive a browser navigation to end its own session.
+    const logoutUrl = res.headers.get('Location');
+    if (res.ok && logoutUrl) window.location.assign(logoutUrl);
     return res.ok;
 };
 
