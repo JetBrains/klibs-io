@@ -1,3 +1,5 @@
+'use client'
+
 import Link from "next/link";
 import cn from 'classnames';
 import { textCn } from '@rescui/typography';
@@ -8,6 +10,7 @@ import CompareToggle from "@/app/ui/compare-toggle";
 import SearchTextWrap from "@/app/ui/search-text-wrap";
 import CardDetails, { CardDetail } from "@/app/ui/card-details";
 import TimeAgo from "@/app/ui/time-ago";
+import LikeButton from "@/app/ui/like-button";
 
 import styles from './styles.module.css';
 import { trackEvent, GAEvent } from "@/app/analytics";
@@ -46,22 +49,23 @@ export default function ProjectCardHorizontal({ project, className, search }: Pr
     }
 
     return (
-        <Link
+        <div
             className={cn(styles.card, className, {
                 [styles.grantProject]: showGrantWinner,
                 [styles.jetbrainsProject]: affiliation?.type === 'jetbrains-kotlin' && !showGrantWinner,
                 [styles.androidxProject]: affiliation?.type === 'androidx' && !showGrantWinner,
             })}
             data-project-affiliation={affiliation?.type}
-            href={getProjectLink(project)}
             title={project.name}
-            onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, { eventCategory: project.name })}
         >
             <div className={styles.content}>
                 {/*Title & author*/}
                 <div className={styles.heading}>
                     <h3 className={cn(textCn('rs-h3'), styles.title)}>
-                        <SearchTextWrap search={search}>{project.name}</SearchTextWrap>
+                        <Link href={getProjectLink(project)} className={styles.projectLink}
+                            onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, {eventCategory: project.name})}>
+                            <SearchTextWrap search={search}>{project.name}</SearchTextWrap>
+                        </Link>
                     </h3>
                     <div className={styles.authorRow}>
                         <p className={cn(textCn('rs-text-3'), styles.author)}>
@@ -104,10 +108,13 @@ export default function ProjectCardHorizontal({ project, className, search }: Pr
                     </div>
                 }
 
-                <CompareToggle ownerLogin={project.ownerLogin} name={project.name} className={styles.compare}/>
+                <div className={styles.actions}>
+                    <LikeButton projectId={project.id} likesCount={project.likesCount}/>
+                    <CompareToggle ownerLogin={project.ownerLogin} name={project.name} className={styles.compare}/>
+                </div>
             </div>
 
             <CardDetails rows={details} className={styles.details}/>
-        </Link>
+        </div>
     );
 }

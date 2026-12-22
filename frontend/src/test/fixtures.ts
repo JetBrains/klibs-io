@@ -8,6 +8,7 @@ import {
     PackageOverview,
     PackageSearchResults,
     ProjectDetails,
+    ProjectLikeState,
     ProjectSearchResults,
     SearchParams,
     TagsStats,
@@ -22,6 +23,7 @@ export const projectSearchResult = (
     description: 'Functional companion to Kotlin standard library',
     scmLink: 'https://github.com/arrow-kt/arrow',
     scmStars: 6_000,
+    likesCount: 24,
     ownerType: 'organization',
     ownerLogin: 'arrow-kt',
     licenseName: 'Apache-2.0',
@@ -350,6 +352,7 @@ export const compareProjectResponse = (
     projectName: 'arrow',
     description: 'Functional companion to Kotlin standard library',
     scmStars: 6_582,
+    likesCount: 24,
     licenseName: 'Apache License 2.0',
     latestReleaseVersion: '2.0.0',
     latestReleasePublishedAtMillis: 1_700_000_000_000,
@@ -383,5 +386,12 @@ export const currentUser = (overrides: Partial<CurrentUser> = {}): CurrentUser =
     displayName: 'Jane Doe',
     email: 'jane@example.com',
     avatarUrl: null,
+    ...overrides,
+});
+
+export const projectLikeState = (overrides: Partial<ProjectLikeState> = {}): ProjectLikeState => ({
+    projectId: 1,
+    likesCount: 25,
+    likedByMe: true,
     ...overrides,
 });

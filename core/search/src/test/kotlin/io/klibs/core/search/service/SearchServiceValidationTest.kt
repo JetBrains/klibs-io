@@ -172,6 +172,7 @@ class SearchServiceValidationTest {
             packageSearchRepository = packageSearchRepository,
             projectIndexJdbc = mockk(),
             packageIndexJdbc = mockk(),
+            projectLikeService = mockk(relaxed = true),
             applicationScope = mockk(),
         )
 

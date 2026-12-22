@@ -6,6 +6,7 @@ import { getCurrentUser, signOut } from '@/app/api';
 import { currentUser } from '@/test/fixtures';
 import { setNavigation } from '@/test/next-navigation';
 import Navbar from '@/app/ui/navbar';
+import AuthenticationProvider from '@/app/ui/auth-provider';
 
 vi.mock('@/app/api', () => import('@/test/api'));
 vi.mock('@/app/constants', async (importOriginal) => ({
@@ -23,7 +24,7 @@ const renderNavbar = (pathname: string) => {
     setNavigation({ pathname });
     return render(
         <div style={{ minHeight: 560 }}>
-            <Navbar/>
+            <AuthenticationProvider><Navbar/></AuthenticationProvider>
         </div>,
     );
 };

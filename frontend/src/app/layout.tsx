@@ -3,6 +3,8 @@ import "./globals.css";
 
 import Navbar from "@/app/ui/navbar";
 import CompareProvider from "@/app/ui/compare-provider";
+import AuthenticationProvider from "@/app/ui/auth-provider";
+import ProjectLikesProvider from "@/app/ui/project-likes-provider";
 import React from "react";
 import { GoogleTagManager } from "@next/third-parties/google";
 
@@ -47,8 +49,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <GoogleTagManager gtmId="GTM-5P98"/>
 
             <body className="d-flex flex-column min-vh-100">
-                <Navbar />
-                <CompareProvider>{children}</CompareProvider>
+                <AuthenticationProvider>
+                    <ProjectLikesProvider>
+                        <Navbar />
+                        <CompareProvider>{children}</CompareProvider>
+                    </ProjectLikesProvider>
+                </AuthenticationProvider>
             </body>
         </html>
     );

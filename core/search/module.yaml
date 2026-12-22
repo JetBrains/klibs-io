@@ -6,6 +6,7 @@ apply:
   - ../../build-logic/templates/mock.module-template.yaml
 
 dependencies:
+  - ../project
   - ../package
   - ../scm-owner
   - $libs.opensearch.java: exported

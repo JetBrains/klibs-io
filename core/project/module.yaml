@@ -10,3 +10,8 @@ dependencies:
   - ../readme
   - ../scm-owner
   - ../scm-repository
+
+settings:
+  kotlin:
+    freeCompilerArgs:
+      - -Xemit-jvm-type-annotations

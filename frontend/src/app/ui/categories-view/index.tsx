@@ -1,9 +1,10 @@
 "use client"
 
-import React from "react";
+import React, {useMemo} from "react";
 import Link from "next/link";
 import { Category, ProjectSearchResults, CategoryWithProjects } from "@/app/types";
 import ProjectCard from "@/app/ui/project-card";
+import {useProjectLikesPage} from "@/app/ui/project-likes-provider";
 import PlaceholderCard from "@/app/ui/placeholder-card";
 import Container from "@/app/ui/container";
 import { Button } from "@rescui/button";
@@ -76,6 +77,10 @@ interface CategoriesViewProps {
 }
 
 export default function CategoriesView({ categoryWithProjects }: CategoriesViewProps) {
+    const projects = useMemo(() => categoryWithProjects
+        .filter(({category}) => toCategorySlug(category.name) !== GRANT_WINNERS_SLUG)
+        .flatMap(({projects}) => projects.slice(0, CATEGORY_ITEMS_LIMIT)), [categoryWithProjects]);
+    useProjectLikesPage(projects);
     if (categoryWithProjects.length === 0) {
         return null;
     }

@@ -6,7 +6,11 @@ import { getCurrentUser, signOut } from '@/app/api';
 import { currentUser } from '@/test/fixtures';
 
 import AuthControl from './index';
+import AuthenticationProvider from '@/app/ui/auth-provider';
 
+vi.mock('@/app/constants', async importOriginal => ({
+    ...await importOriginal<typeof import('@/app/constants')>(), AUTH_ENABLED: true,
+}));
 vi.mock('@/app/api', () => import('@/test/api'));
 vi.mock('next/navigation', () => ({
     usePathname: () => window.location.pathname,
@@ -30,7 +34,7 @@ describe('AuthControl', () => {
     afterEach(() => vi.restoreAllMocks());
 
     test('offers sign-in that returns to the current page', async () => {
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         const link = await screen.findByRole('link', { name: 'Sign in' });
         link.addEventListener('click', event => event.preventDefault());
@@ -40,11 +44,11 @@ describe('AuthControl', () => {
     });
 
     test('updates the sign-in link when only the query changes, without clicking it', async () => {
-        const {rerender} = render(<AuthControl/>);
+        const {rerender} = render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const link = await screen.findByRole('link', {name: 'Sign in'});
 
         window.history.replaceState(null, '', '/search?q=koin#results');
-        rerender(<AuthControl/>);
+        rerender(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await waitFor(() => expect(link).toHaveAttribute('href', signInUrl('/search?q=koin#results')));
     });
@@ -52,7 +56,7 @@ describe('AuthControl', () => {
     test('waits for the account check before offering sign-in', async () => {
         let finishLoading!: (user: null) => void;
         vi.mocked(getCurrentUser).mockReturnValue(new Promise(resolve => { finishLoading = resolve; }));
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
 
@@ -62,7 +66,7 @@ describe('AuthControl', () => {
 
     test('signs out a signed-in user', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
         await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
@@ -73,7 +77,7 @@ describe('AuthControl', () => {
 
     test('shows the display name of a signed-in user', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser({ displayName: 'Jane Doe' }));
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
 
@@ -83,7 +87,7 @@ describe('AuthControl', () => {
 
     test('signs in a user without a display name', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser({ displayName: null }));
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
 
@@ -95,7 +99,7 @@ describe('AuthControl', () => {
     test('keeps the user signed in when sign-out fails', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(signOut).mockResolvedValue(false);
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
         await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
@@ -108,7 +112,7 @@ describe('AuthControl', () => {
         let finishSignOut!: (success: boolean) => void;
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(signOut).mockReturnValue(new Promise(resolve => { finishSignOut = resolve; }));
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));
@@ -120,7 +124,7 @@ describe('AuthControl', () => {
 
     test('stays hidden when auth is disabled on the backend', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(undefined);
-        const {container} = render(<AuthControl/>);
+        const {container} = render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await waitFor(() => expect(container).toBeEmptyDOMElement());
 
@@ -142,7 +146,7 @@ describe('AuthControl', () => {
     ])(
         'recovers from an account failure on $event without remounting', async ({event, error}) => {
             vi.mocked(getCurrentUser).mockRejectedValueOnce(error).mockResolvedValue(currentUser());
-            render(<AuthControl/>);
+            render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
             await screen.findByRole('img', {name: 'Account unavailable'});
 
             fireEvent(event === 'online' ? window : document, new Event(event));
@@ -155,7 +159,7 @@ describe('AuthControl', () => {
 
     test('waits until the tab becomes visible before retrying a failed account check', async () => {
         vi.mocked(getCurrentUser).mockRejectedValueOnce(new TypeError('Network error')).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         await screen.findByRole('img', {name: 'Account unavailable'});
 
         vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -172,7 +176,7 @@ describe('AuthControl', () => {
             .mockRejectedValueOnce(new TypeError('Network error'))
             .mockRejectedValueOnce(new Error('Current user request failed with 503'))
             .mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         await screen.findByRole('img', {name: 'Account unavailable'});
 
         fireEvent(window, new Event('online'));
@@ -187,7 +191,7 @@ describe('AuthControl', () => {
         {state: 'signed out', user: null},
     ])('keeps the loaded $state state on network and visibility events', async ({user}) => {
         vi.mocked(getCurrentUser).mockResolvedValue(user);
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const control = await screen.findByRole(user ? 'button' : 'link', {name: user ? 'Account menu' : 'Sign in'});
 
         vi.mocked(getCurrentUser).mockRejectedValue(new TypeError('Network error'));
@@ -203,7 +207,7 @@ describe('AuthControl', () => {
     test('can retry sign-out after a temporary network failure', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(signOut).mockRejectedValueOnce(new TypeError('Network error')).mockResolvedValue(true);
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));
         expect(await screen.findByRole('alert')).toHaveTextContent('Sign-out failed. Please try again.');
@@ -216,7 +220,7 @@ describe('AuthControl', () => {
 
     test('preserves the query and anchor when starting sign-in', async () => {
         window.history.replaceState(null, '', '/search?q=C%2B%2B#results');
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         const link = await screen.findByRole('link', {name: 'Sign in'});
         expect(link).toHaveAttribute('href', signInUrl('/search?q=C%2B%2B#results'));
@@ -224,7 +228,7 @@ describe('AuthControl', () => {
 
     test('opens with the mouse without focusing Log out, then supports opening with the keyboard', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
 
         await userEvent.click(trigger);
@@ -239,7 +243,7 @@ describe('AuthControl', () => {
 
     test.each(['{Enter}', ' '])('focuses Log out when the account menu is opened with %s', async key => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         trigger.focus();
 
@@ -252,7 +256,7 @@ describe('AuthControl', () => {
 
     test.each(['{Tab}', '{Shift>}{Tab}{/Shift}'])('closes the account menu on %s', async key => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         trigger.focus();
         await userEvent.keyboard('{Enter}');
@@ -266,7 +270,7 @@ describe('AuthControl', () => {
 
     test('closes the account menu with Escape and returns focus to its trigger', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         await userEvent.click(trigger);
         expect(screen.getByRole('menuitem', {name: 'Log out'})).toBeInTheDocument();
@@ -279,7 +283,7 @@ describe('AuthControl', () => {
 
     test('exposes an account menu with menu items instead of list items or options', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
 
@@ -291,7 +295,7 @@ describe('AuthControl', () => {
 
     test('falls back to initials when the avatar cannot load', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser({avatarUrl: 'https://example.com/avatar'}));
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         const avatar = trigger.querySelector('img');
         expect(avatar).toHaveAttribute('src', 'https://example.com/avatar');
@@ -304,8 +308,17 @@ describe('AuthControl', () => {
         expect(screen.getByText('Jane Doe')).toBeInTheDocument();
     });
 
+    test('returns from a cancelled sign-in without a notification', async () => {
+        window.history.replaceState(null, '', '/search?q=ktor&signInError=cancelled#top');
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+
+        await screen.findByRole('link', {name: 'Sign in'});
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(window.location.pathname + window.location.search + window.location.hash).toBe('/search?q=ktor#top');
+    });
+
     test.each([
-        ['cancelled', 'Sign-in was cancelled.'],
         ['expired', 'Your sign-in attempt expired. Please try again.'],
         ['failed', 'Sign-in failed. Please try again.'],
         ['unexpected', 'Sign-in failed. Please try again.'],
@@ -314,7 +327,7 @@ describe('AuthControl', () => {
         ['toString', 'Sign-in failed. Please try again.'],
     ])('reports a %s sign-in once and drops it from the address', async (error, message) => {
         window.history.replaceState(null, '', `/search?q=ktor&signInError=${error}#top`);
-        render(<AuthControl/>);
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         expect(await screen.findByRole('alert')).toHaveTextContent(message);
         expect(window.location.pathname + window.location.search + window.location.hash).toBe('/search?q=ktor#top');

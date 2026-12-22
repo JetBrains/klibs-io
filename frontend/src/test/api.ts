@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { CurrentUser, PackageSearchResults, ProjectSearchResults, TagsStats } from '@/app/types';
+import { CurrentUser, PackageSearchResults, ProjectLikeState, ProjectSearchResults, TagsStats } from '@/app/types';
 
 import { tagsStats } from './fixtures';
 
@@ -12,3 +12,9 @@ export const getSignInUrl = (returnTo: string) =>
     `https://api.klibs.test/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
 export const getCurrentUser = vi.fn(async (): Promise<CurrentUser | null | undefined> => null);
 export const signOut = vi.fn(async (): Promise<boolean> => true);
+
+export class AuthenticationRequiredError extends Error {}
+export const getProjectLikeStatus = vi.fn<(projectIds: number[]) => Promise<ProjectLikeState[]>>(async () => []);
+export const setProjectLiked = vi.fn(async (projectId: number, liked: boolean) => ({
+    projectId, likesCount: liked ? 25 : 24, likedByMe: liked,
+}));

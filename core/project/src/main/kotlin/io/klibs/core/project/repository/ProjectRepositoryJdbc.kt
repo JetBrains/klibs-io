@@ -24,6 +24,11 @@ class ProjectRepositoryJdbc(
     private val projectInsert = SimpleJdbcInsert(jdbcTemplate)
         .withTableName("project")
         .usingGeneratedKeyColumns("id")
+        // Leave counters owned by other features to their database defaults.
+        .usingColumns(
+            "scm_repo_id", "owner_id", "name", "description", "minimized_readme",
+            "latest_version", "latest_version_ts", "dependent_count",
+        )
 
     override fun insert(projectEntity: ProjectEntity): ProjectEntity {
         val params = MapSqlParameterSource()

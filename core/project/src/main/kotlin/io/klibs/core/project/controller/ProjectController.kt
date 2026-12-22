@@ -148,6 +148,7 @@ private fun ProjectDetails.toDTO(): ProjectDetailsDTO {
         archived = this.archived,
         archivedAtMillis = this.archivedAt?.toEpochMilli(),
         scmStars = this.stars,
+        likesCount = this.likesCount,
         dependentCount = this.dependentCount,
         createdAtMillis = this.createdAt.toEpochMilli(),
         openIssues = this.openIssues,

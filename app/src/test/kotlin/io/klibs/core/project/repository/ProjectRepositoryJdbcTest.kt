@@ -18,6 +18,17 @@ class ProjectRepositoryJdbcTest : BaseUnitWithDbLayerTest() {
     @Autowired
     private lateinit var repository: ProjectRepository
 
+    @Autowired
+    private lateinit var projectLikesRepository: ProjectLikesRepository
+
+    @Test
+    fun `new projects use the database default of zero likes`() {
+        val project = repository.insert(project(null))
+
+        val stored = projectLikesRepository.findAllByIdIn(listOf(project.idNotNull)).single()
+        assertEquals(0L, stored.likesCount)
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["", "# Existing README"])
     fun `empty README can be persisted and replaces previous content`(initialReadme: String) {
