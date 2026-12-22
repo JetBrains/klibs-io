@@ -190,7 +190,7 @@ export const getCurrentUser = async (): Promise<CurrentUser | null | undefined> 
     return await res.json() as CurrentUser;
 };
 
-export const signOut = async (): Promise<boolean> => {
+export const signOut = async (): Promise<'signed-out' | 'redirecting' | 'failed'> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/sign-out`, {
         method: 'POST',
         credentials: 'include'
@@ -198,8 +198,11 @@ export const signOut = async (): Promise<boolean> => {
 
     // Hub must receive a browser navigation to end its own session.
     const logoutUrl = res.headers.get('Location');
-    if (res.ok && logoutUrl) window.location.assign(logoutUrl);
-    return res.ok;
+    if (res.ok && logoutUrl) {
+        window.location.assign(logoutUrl);
+        return 'redirecting';
+    }
+    return res.ok ? 'signed-out' : 'failed';
 };
 
 // Paging stays in the query string on both search endpoints; everything else moves to the body.

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {renderToString} from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getCurrentUser, signOut } from '@/app/api';
@@ -28,10 +29,36 @@ describe('AuthControl', () => {
     beforeEach(() => {
         window.history.replaceState(null, '', '/search?q=ktor');
         vi.mocked(getCurrentUser).mockReset().mockResolvedValue(null);
-        vi.mocked(signOut).mockReset().mockResolvedValue(true);
+        vi.mocked(signOut).mockReset().mockResolvedValue('signed-out');
         vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     });
     afterEach(() => vi.restoreAllMocks());
+
+    test('includes the neutral account icon in the initial server HTML', () => {
+        const html = renderToString(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+
+        expect(html).toContain('aria-label="Loading account"');
+        expect(html).toContain('<svg');
+    });
+
+    test.each([
+        {account: 'guest', user: null},
+        {account: 'signed-in user', user: currentUser()},
+    ])('shows a neutral inactive icon until the session check finishes for a $account', async ({user}) => {
+        let finish!: (user: ReturnType<typeof currentUser> | null) => void;
+        vi.mocked(getCurrentUser).mockReturnValue(new Promise(resolve => {finish = resolve;}));
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+
+        expect(screen.getByRole('img', {name: 'Loading account'})).toBeVisible();
+        expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Account menu'})).not.toBeInTheDocument();
+
+        await act(async () => finish(user));
+
+        expect(screen.queryByRole('img', {name: 'Loading account'})).not.toBeInTheDocument();
+        expect(user ? screen.getByRole('button', {name: 'Account menu'}) :
+            screen.getByRole('link', {name: 'Sign in'})).toBeInTheDocument();
+    });
 
     test('offers sign-in that returns to the current page', async () => {
         render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
@@ -98,7 +125,7 @@ describe('AuthControl', () => {
 
     test('keeps the user signed in when sign-out fails', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        vi.mocked(signOut).mockResolvedValue(false);
+        vi.mocked(signOut).mockResolvedValue('failed');
         render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
 
         await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
@@ -109,7 +136,7 @@ describe('AuthControl', () => {
     });
 
     test('disables sign-out until the request finishes', async () => {
-        let finishSignOut!: (success: boolean) => void;
+        let finishSignOut!: (result: Awaited<ReturnType<typeof signOut>>) => void;
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         vi.mocked(signOut).mockReturnValue(new Promise(resolve => { finishSignOut = resolve; }));
         render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
@@ -117,9 +144,35 @@ describe('AuthControl', () => {
 
         await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));
 
-        expect(screen.getByRole('menuitem', {name: 'Logging out…'})).toHaveAttribute('aria-disabled', 'true');
-        finishSignOut(true);
+        expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveAttribute('aria-disabled', 'true');
+        finishSignOut('signed-out');
         expect(await screen.findByRole('link', {name: 'Sign in'})).toBeInTheDocument();
+    });
+
+    test('keeps the account visible and sign-out disabled while leaving for Hub', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+        vi.mocked(signOut).mockResolvedValue('redirecting');
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+        await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
+
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));
+
+        expect(screen.getByRole('button', {name: 'Account menu'})).toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('checks the session again when Back restores the page left for Hub', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValueOnce(currentUser()).mockResolvedValue(null);
+        vi.mocked(signOut).mockResolvedValue('redirecting');
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+        await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
+        await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));
+
+        fireEvent(window, new PageTransitionEvent('pageshow', {persisted: true}));
+
+        expect(await screen.findByRole('link', {name: 'Sign in'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Account menu'})).not.toBeInTheDocument();
     });
 
     test('stays hidden when auth is disabled on the backend', async () => {
@@ -206,7 +259,7 @@ describe('AuthControl', () => {
 
     test('can retry sign-out after a temporary network failure', async () => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-        vi.mocked(signOut).mockRejectedValueOnce(new TypeError('Network error')).mockResolvedValue(true);
+        vi.mocked(signOut).mockRejectedValueOnce(new TypeError('Network error')).mockResolvedValue('signed-out');
         render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Log out'}));

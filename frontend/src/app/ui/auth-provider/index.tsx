@@ -38,6 +38,7 @@ function EnabledAuthenticationProvider({children}: {children: ReactNode}) {
     }, [notification, closeNotification]);
 
     async function runAuthenticatedAction<T>(action: (user: CurrentUser) => Promise<T>): Promise<T | undefined> {
+        if (auth.isSigningOut) return;
         const user = await auth.getUserForAction();
         if (!user) {
             showNotification(SIGN_IN_REQUIRED_MESSAGE);
