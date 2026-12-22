@@ -1,7 +1,6 @@
 package io.klibs.core.search.service
 
 import io.klibs.core.pckg.model.TargetGroup
-import io.klibs.core.project.service.ProjectLikeService
 import io.klibs.core.search.repository.PackageSearchRepository
 import io.klibs.core.search.repository.PackageSearchRepositoryJdbc
 import io.klibs.core.search.repository.ProjectSearchRepository
@@ -37,7 +36,6 @@ class SearchService(
     private val packageSearchRepository: PackageSearchRepository,
     private val projectIndexJdbc: ProjectSearchRepositoryJdbc,
     private val packageIndexJdbc: PackageSearchRepositoryJdbc,
-    private val projectLikeService: ProjectLikeService,
     private val applicationScope: CoroutineScope
 ) {
     /**
@@ -74,7 +72,7 @@ class SearchService(
         page: Int,
         limit: Int
     ): List<SearchProjectResult> {
-        val projects = projectSearchRepository.find(
+        return projectSearchRepository.find(
             query = query,
             targetGroupFilters = targetGroupFilters,
             ownerLogin = ownerLogin,
@@ -84,8 +82,6 @@ class SearchService(
             page = page,
             limit = limit
         )
-        val counts = projectLikeService.getCounts(projects.map { it.id })
-        return projects.map { it.copy(likesCount = counts[it.id] ?: 0) }
     }
 
     @Transactional(readOnly = true)
@@ -113,13 +109,12 @@ class SearchService(
     @Transactional(readOnly = true)
     fun searchByCategories(limit: Int): List<CategoryWithProjects> {
         val categories = projectIndexJdbc.findCategoriesWithProjects(limit)
-        val counts = projectLikeService.getCounts(categories.values.flatten().map { it.id })
         return categories.map { (category, projects) ->
             CategoryWithProjects(
                 categoryName = category.name,
                 subtitle = category.subtitle,
                 categoryMarkers = category.markers,
-                projects = projects.map { it.copy(likesCount = counts[it.id] ?: 0) },
+                projects = projects,
             )
         }
     }

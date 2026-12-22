@@ -4,9 +4,11 @@ import BaseUnitWithDbLayerTest
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.klibs.core.search.dto.api.SearchProjectsRequest
 import io.klibs.core.project.entity.ProjectHiddenEntity
+import io.klibs.core.project.entity.ProjectLikeEntity
 import io.klibs.core.project.enums.HideOrigin
 import io.klibs.core.project.repository.ProjectHiddenRepository
 import io.klibs.core.project.repository.ProjectLikeRepository
+import io.klibs.core.project.repository.ProjectRepository
 import io.klibs.core.project.service.ProjectLikeService
 import io.klibs.core.search.service.SearchService
 import io.klibs.core.user.entity.UserEntity
@@ -50,6 +52,7 @@ class ProjectLikeIntegrationTest : BaseUnitWithDbLayerTest() {
     @Autowired private lateinit var uut: ProjectLikeService
     @Autowired private lateinit var users: UserRepository
     @Autowired private lateinit var likes: ProjectLikeRepository
+    @Autowired private lateinit var projects: ProjectRepository
     @Autowired private lateinit var hiddenProjects: ProjectHiddenRepository
     @Autowired private lateinit var sessions: UserSessionService
     @Autowired private lateinit var searchService: SearchService
@@ -75,6 +78,16 @@ class ProjectLikeIntegrationTest : BaseUnitWithDbLayerTest() {
             mapOf(PROJECT_ID to 1L, OTHER_PROJECT_ID to 0L),
             uut.getCounts(listOf(PROJECT_ID, OTHER_PROJECT_ID)),
         )
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `liking changes the counter without changing project metadata`() {
+        val before = assertNotNull(projects.findById(PROJECT_ID))
+
+        uut.setLiked(PROJECT_ID, user().id, true)
+
+        assertEquals(before.copy(likesCount = 1), projects.findById(PROJECT_ID))
     }
 
     @Test
@@ -185,12 +198,41 @@ class ProjectLikeIntegrationTest : BaseUnitWithDbLayerTest() {
 
     @Test
     @Sql(scripts = [SEED])
-    fun `a saved like is visible in details and search without refreshing the index`() {
+    fun `project details by ID return the saved like count`() {
         uut.setLiked(PROJECT_ID, user().id, true)
         mockMvc.get("/project/$PROJECT_ID/details").andExpect {
             status { isOk() }
             jsonPath("$.likesCount") { value(1) }
         }
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `project details by name return the saved like count`() {
+        uut.setLiked(PROJECT_ID, user().id, true)
+        mockMvc.get("/project/Kotlin/kotlinx-atomicfu/details").andExpect {
+            status { isOk() }
+            jsonPath("$.likesCount") { value(1) }
+        }
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `comparison returns the saved like count`() {
+        uut.setLiked(PROJECT_ID, user().id, true)
+        mockMvc.post("/compare/projects") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"projects":[{"ownerLogin":"Kotlin","projectName":"kotlinx-atomicfu"}]}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].likesCount") { value(1) }
+        }
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `Postgres search returns the saved like count without refreshing the view`() {
+        uut.setLiked(PROJECT_ID, user().id, true)
         mockMvc.post("/search/projects") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(SearchProjectsRequest(query = "atomicfu"))
@@ -198,6 +240,29 @@ class ProjectLikeIntegrationTest : BaseUnitWithDbLayerTest() {
             status { isOk() }
             jsonPath("$[0].likesCount") { value(1) }
         }
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `categories return the saved like count without refreshing the view`() {
+        uut.setLiked(PROJECT_ID, user().id, true)
+        val response = mockMvc.get("/categories/projects")
+            .andExpect { status { isOk() } }.andReturn().response
+        val category = objectMapper.readTree(response.contentAsString)["categories"]
+            .single { it["category"]["name"].asText() == "Compose UI" }
+        assertEquals(1L, category["projects"].single()["likesCount"].asLong())
+    }
+
+    @Test
+    @Sql(scripts = [SEED])
+    fun `a like persists its supplied creation timestamp`() {
+        val createdAt = Instant.parse("2026-12-18T10:00:00Z")
+        val like = likes.save(ProjectLikeEntity(PROJECT_ID, user().id, createdAt))
+        val stored = jdbcClient.sql("SELECT created_at FROM project_like WHERE id = :id")
+            .param("id", like.id)
+            .query { rs, _ -> rs.getTimestamp("created_at").toInstant() }
+            .single()
+        assertEquals(createdAt, stored)
     }
 
     @Test

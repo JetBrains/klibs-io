@@ -24,11 +24,6 @@ class ProjectRepositoryJdbc(
     private val projectInsert = SimpleJdbcInsert(jdbcTemplate)
         .withTableName("project")
         .usingGeneratedKeyColumns("id")
-        // Leave counters owned by other features to their database defaults.
-        .usingColumns(
-            "scm_repo_id", "owner_id", "name", "description", "minimized_readme",
-            "latest_version", "latest_version_ts", "dependent_count",
-        )
 
     override fun insert(projectEntity: ProjectEntity): ProjectEntity {
         val params = MapSqlParameterSource()
@@ -40,6 +35,7 @@ class ProjectRepositoryJdbc(
             .addValue("latest_version", projectEntity.latestVersion)
             .addValue("latest_version_ts", Timestamp.from(projectEntity.latestVersionTs))
             .addValue("dependent_count", projectEntity.dependentCount)
+            .addValue("likes_count", projectEntity.likesCount)
 
         val id = projectInsert.executeAndReturnKey(params).toInt()
         return projectEntity.copy(id = id)
@@ -154,7 +150,8 @@ class ProjectRepositoryJdbc(
                    minimized_readme,
                    latest_version,
                    latest_version_ts,
-                   dependent_count
+                   dependent_count,
+                   likes_count
             FROM project
             WHERE id = :id
         """.trimIndent()
@@ -176,7 +173,8 @@ class ProjectRepositoryJdbc(
                    minimized_readme,
                    latest_version,
                    latest_version_ts,
-                   dependent_count
+                   dependent_count,
+                   likes_count
             FROM project
             WHERE scm_repo_id = :scmRepoId
         """.trimIndent()
@@ -198,7 +196,8 @@ class ProjectRepositoryJdbc(
                    project.minimized_readme,
                    project.latest_version,
                    project.latest_version_ts,
-                   project.dependent_count
+                   project.dependent_count,
+                   project.likes_count
             FROM project
             WHERE project.minimized_readme IS NOT NULL
               AND project.description IS NULL
@@ -222,7 +221,8 @@ class ProjectRepositoryJdbc(
                    project.minimized_readme,
                    project.latest_version,
                    project.latest_version_ts,
-                   project.dependent_count
+                   project.dependent_count,
+                   project.likes_count
             FROM project
             WHERE project.minimized_readme IS NOT NULL
               AND NOT EXISTS (
@@ -275,7 +275,8 @@ class ProjectRepositoryJdbc(
                    project.minimized_readme,
                    project.latest_version,
                    project.latest_version_ts,
-                   project.dependent_count
+                   project.dependent_count,
+                   project.likes_count
             FROM project
             JOIN scm_owner ON project.owner_id = scm_owner.id
             WHERE project.name = :name
@@ -306,7 +307,8 @@ class ProjectRepositoryJdbc(
                project.minimized_readme,
                project.latest_version,
                project.latest_version_ts,
-               project.dependent_count
+               project.dependent_count,
+               project.likes_count
         FROM project
         JOIN scm_owner ON project.owner_id = scm_owner.id
         WHERE $conditions
@@ -334,7 +336,8 @@ class ProjectRepositoryJdbc(
                    minimized_readme,
                    latest_version,
                    latest_version_ts,
-                   dependent_count
+                   dependent_count,
+                   likes_count
             FROM project
             WHERE scm_repo_id = :scmRepoId
               AND name = :name
@@ -438,6 +441,7 @@ class ProjectRepositoryJdbc(
                 latestVersion = rs.getString("latest_version"),
                 latestVersionTs = rs.getTimestamp("latest_version_ts").toInstant(),
                 dependentCount = rs.getInt("dependent_count"),
+                likesCount = rs.getLong("likes_count"),
             )
         }
     }

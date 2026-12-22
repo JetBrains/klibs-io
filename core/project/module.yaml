@@ -14,4 +14,5 @@ dependencies:
 settings:
   kotlin:
     freeCompilerArgs:
+      # Needed for container-element constraints, e.g. Set<@Positive Int>
       - -Xemit-jvm-type-annotations

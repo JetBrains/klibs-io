@@ -71,6 +71,12 @@ databaseChangeLog:
                     referencedTableName: klibs_user
                     referencedColumnNames: id
                     foreignKeyName: foreign_key_project_like_user_id
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
         - addUniqueConstraint:
             tableName: project_like
             columnNames: project_id, user_id

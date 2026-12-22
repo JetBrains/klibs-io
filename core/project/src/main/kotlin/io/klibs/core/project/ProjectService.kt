@@ -17,7 +17,6 @@ import io.klibs.core.scm.repository.ScmRepositoryEntity
 import io.klibs.core.scm.repository.ScmRepositoryRepository
 import io.klibs.core.scm.repository.health.repository.ScmRepoHealthComponentsRepository
 import io.klibs.core.project.repository.AllowedProjectTagsRepository
-import io.klibs.core.project.service.ProjectLikeService
 import io.klibs.core.project.utils.normalizeTag
 import io.klibs.core.readme.AndroidxReadmeProvider
 import io.klibs.core.readme.service.ReadmeService
@@ -37,7 +36,6 @@ class ProjectService(
     private val allowedProjectTagsRepository: AllowedProjectTagsRepository,
     private val scmRepoHealthComponentsRepository: ScmRepoHealthComponentsRepository,
     private val projectHiddenRepository: ProjectHiddenRepository,
-    private val projectLikeService: ProjectLikeService,
 ) {
     @Transactional(readOnly = true)
     fun getProjectDetailsByName(ownerLogin: String, projectName: String): ProjectDetails? {
@@ -46,17 +44,13 @@ class ProjectService(
 
     @Transactional(readOnly = true)
     fun getProjectDetailsByNames(pairs: List<Pair<String, String>>): List<ProjectDetails> {
-        val projects = projectRepository.findManyByProjectNameAndOwnerLogin(pairs).mapNotNull(::buildProjectDetails)
-        val counts = projectLikeService.getCounts(projects.map { it.id })
-        return projects.map { it.copy(likesCount = counts[it.id] ?: 0) }
+        return projectRepository.findManyByProjectNameAndOwnerLogin(pairs).mapNotNull(::buildProjectDetails)
     }
 
     @Transactional(readOnly = true)
     fun getProjectDetailsById(projectId: Int): ProjectDetails? {
         val projectEntity = projectRepository.findById(projectId) ?: return null
-        val project = buildProjectDetails(projectEntity) ?: return null
-        val count = projectLikeService.getCounts(listOf(projectId))[projectId] ?: 0
-        return project.copy(likesCount = count)
+        return buildProjectDetails(projectEntity)
     }
 
     private fun buildProjectDetails(projectEntity: ProjectEntity): ProjectDetails? {
@@ -241,6 +235,7 @@ private fun ProjectEntity.toDetails(
         archivedAt = scmRepositoryEntity.archivedAt,
         hasReadme = projectEntity.minimizedReadme != null,
         stars = scmRepositoryEntity.stars,
+        likesCount = projectEntity.likesCount,
         createdAt = scmRepositoryEntity.createdTs,
         openIssues = scmRepositoryEntity.openIssues,
         lastActivityAt = if (scmRepositoryEntity.ownerLogin == AndroidxReadmeProvider.OWNER_NAME) {

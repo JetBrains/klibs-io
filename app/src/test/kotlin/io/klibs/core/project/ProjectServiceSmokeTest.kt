@@ -16,7 +16,6 @@ import io.klibs.core.readme.service.ReadmeService
 import io.klibs.core.project.repository.TagRepository
 import io.klibs.core.project.repository.ProjectTagRepository
 import io.klibs.core.project.repository.AllowedProjectTagsRepository
-import io.klibs.core.project.service.ProjectLikeService
 import io.mockk.every
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -63,9 +62,6 @@ class ProjectServiceSmokeTest {
 
     @MockkBean(relaxed = true)
     private lateinit var projectHiddenRepository: ProjectHiddenRepository
-
-    @MockkBean(relaxed = true)
-    private lateinit var projectLikeService: ProjectLikeService
 
     @Test
     fun `getProjectDetailsByName returns null when project has no packages`() {

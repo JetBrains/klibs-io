@@ -3,6 +3,7 @@ package io.klibs.core.search.repository
 import com.fasterxml.jackson.databind.node.ObjectNode
 import io.klibs.core.owner.ScmOwnerType
 import io.klibs.core.pckg.model.TargetGroup
+import io.klibs.core.project.service.ProjectLikeService
 import io.klibs.core.search.controller.SearchSort
 import io.klibs.core.search.dto.repository.SearchProjectResult
 import io.klibs.core.search.dto.opensearch.OpenSearchIndexSpec
@@ -25,6 +26,7 @@ class ProjectSearchRepositoryOpenSearch(
     client: OpenSearchClient,
     projectIndexSpec: OpenSearchIndexSpec,
     metrics: SearchQueryMetrics,
+    private val projectLikeService: ProjectLikeService,
 ) : AbstractOpenSearchSearchRepository<SearchProjectResult>(client, metrics), ProjectSearchRepository {
 
     override val spec: OpenSearchIndexSpec = projectIndexSpec
@@ -40,16 +42,21 @@ class ProjectSearchRepositoryOpenSearch(
         markers: List<String>,
         page: Int,
         limit: Int,
-    ): List<SearchProjectResult> = doFind(
-        query = query,
-        targetGroupFilters = targetGroupFilters,
-        ownerLogin = ownerLogin,
-        sortBy = sortBy,
-        page = page,
-        limit = limit,
-        extraFilters = extraFilters(tags, markers),
-        popularityScored = true,
-    )
+    ): List<SearchProjectResult> {
+        val projects = doFind(
+            query = query,
+            targetGroupFilters = targetGroupFilters,
+            ownerLogin = ownerLogin,
+            sortBy = sortBy,
+            page = page,
+            limit = limit,
+            extraFilters = extraFilters(tags, markers),
+            popularityScored = true,
+        )
+        // Counts change between index refreshes; load current values once for this result page.
+        val counts = projectLikeService.getCounts(projects.map { it.id })
+        return projects.map { it.copy(likesCount = counts[it.id] ?: 0) }
+    }
 
     override fun shouldClauses(query: String): List<Query> = buildList {
         val multiWord = query.contains(' ')

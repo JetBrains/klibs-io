@@ -63,3 +63,5 @@ INSERT INTO public.package_target (package_id, platform, target) VALUES
 INSERT INTO project (id, scm_repo_id, latest_version_ts, latest_version, description, name, owner_id)
 SELECT 19, scm_repo_id, latest_version_ts, latest_version, description, 'another-kmp-library', owner_id
 FROM project WHERE id = 18;
+
+INSERT INTO public.project_marker (project_id, type) VALUES (18, 'COMPOSE_UI');

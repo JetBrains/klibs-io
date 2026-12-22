@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import java.time.Instant
 import java.util.UUID
 
 @Entity
@@ -17,6 +18,9 @@ class ProjectLikeEntity(
 
     @Column(name = "user_id", nullable = false)
     val userId: UUID,
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    val createdAt: Instant,
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

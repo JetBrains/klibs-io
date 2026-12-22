@@ -19,14 +19,31 @@ class ProjectRepositoryJdbcTest : BaseUnitWithDbLayerTest() {
     private lateinit var repository: ProjectRepository
 
     @Autowired
-    private lateinit var projectLikesRepository: ProjectLikesRepository
+    private lateinit var projectLikeRepository: ProjectLikeRepository
 
     @Test
-    fun `new projects use the database default of zero likes`() {
+    fun `new projects start with zero likes`() {
         val project = repository.insert(project(null))
 
-        val stored = projectLikesRepository.findAllByIdIn(listOf(project.idNotNull)).single()
+        val stored = projectLikeRepository.findCounts(listOf(project.idNotNull)).single()
         assertEquals(0L, stored.likesCount)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["id", "scmRepoId", "ownerAndName", "comparison", "repoAndName", "noDescription", "noTags"])
+    fun `project lookups read the stored like count`(lookup: String) {
+        val project = repository.insert(project("# README").copy(likesCount = 7))
+        val stored = when (lookup) {
+            "id" -> repository.findById(project.idNotNull)
+            "scmRepoId" -> repository.findByScmRepoId(project.scmRepoId)
+            "ownerAndName" -> repository.findByNameAndOwnerLogin(project.name, "retry-test")
+            "comparison" -> repository.findManyByProjectNameAndOwnerLogin(listOf(project.name to "retry-test")).single()
+            "repoAndName" -> repository.findByNameAndScmRepoId(project.name, project.scmRepoId)
+            "noDescription" -> repository.findWithoutDescription()
+            "noTags" -> repository.findWithoutTags()
+            else -> error("Unknown lookup: $lookup")
+        }
+        assertEquals(7L, stored?.likesCount)
     }
 
     @ParameterizedTest
