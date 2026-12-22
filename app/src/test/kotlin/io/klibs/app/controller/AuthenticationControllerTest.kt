@@ -187,6 +187,10 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
         }.andExpect {
             status { isNoContent() }
+            header {
+                string(HttpHeaders.LOCATION, "https://hub.example/hub/api/rest/oauth2/logout?client_id=test-klibs-client")
+            }
+            header { string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.LOCATION) }
             header { string(HttpHeaders.CACHE_CONTROL, containsString("no-store")) }
             header { exists(HttpHeaders.SET_COOKIE) }
         }.andReturn().response
@@ -233,6 +237,7 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             header(HttpHeaders.ORIGIN, "https://attacker.example")
         }.andExpect {
             status { isForbidden() }
+            header { doesNotExist(HttpHeaders.LOCATION) }
             header { doesNotExist(HttpHeaders.SET_COOKIE) }
         }
 
@@ -265,6 +270,9 @@ class AuthenticationControllerTest : BaseUnitWithDbLayerTest() {
             }
         }.andExpect {
             status { isNoContent() }
+            header {
+                string(HttpHeaders.LOCATION, "https://hub.example/hub/api/rest/oauth2/logout?client_id=test-klibs-client")
+            }
             header { string(HttpHeaders.CACHE_CONTROL, containsString("no-store")) }
             header { doesNotExist(HttpHeaders.SET_COOKIE) }
         }

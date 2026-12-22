@@ -5,6 +5,7 @@ import io.klibs.app.service.ProfileCookieService
 import io.klibs.app.service.SessionCookieService
 import io.klibs.core.user.service.UserSessionService
 import io.klibs.integration.hub.configuration.properties.HubAuthenticationProperties.Companion.ENABLED_PROPERTY
+import io.klibs.integration.hub.service.HubAuthenticationService
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.HttpHeaders
@@ -23,6 +24,7 @@ class AuthenticationController(
     private val profileCookieService: ProfileCookieService,
     private val sessionCookieService: SessionCookieService,
     private val userSessionService: UserSessionService,
+    private val hubAuthenticationService: HubAuthenticationService,
 ) {
     @GetMapping("/current-user")
     fun currentUser(
@@ -40,15 +42,14 @@ class AuthenticationController(
 
     @PostMapping("/sign-out")
     fun signOut(request: HttpServletRequest): ResponseEntity<Void> {
-        val token = sessionCookieService.getSessionToken(request)
-            ?: return ResponseEntity.noContent()
-                .build()
+        val response = ResponseEntity.noContent().location(hubAuthenticationService.createLogoutUri())
+        val token = sessionCookieService.getSessionToken(request) ?: return response.build()
 
         userSessionService.deleteSession(token)
         val deletionCookie = sessionCookieService.createSessionCookieForDeletion()
         val profileDeletionCookie = profileCookieService.createProfileCookieForDeletion()
 
-        return ResponseEntity.noContent()
+        return response
             .header(HttpHeaders.SET_COOKIE, deletionCookie.toString(), profileDeletionCookie.toString())
             .build()
     }
