@@ -11,4 +11,4 @@ export const searchPackages = vi.fn(async (): Promise<PackageSearchResults[]> =>
 export const getSignInUrl = (returnTo: string) =>
     `https://api.klibs.test/auth/hub/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
 export const getCurrentUser = vi.fn(async (): Promise<CurrentUser | null | undefined> => null);
-export const signOut = vi.fn(async (): Promise<boolean> => true);
+export const signOut = vi.fn<typeof import('@/app/api').signOut>(async () => 'signed-out');

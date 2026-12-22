@@ -58,7 +58,7 @@ export default function AuthMenu({user, isSigningOut, onSignOut, className}: Aut
                 <Divider/>
                 <MenuItem className={styles.item} role="menuitem" icon={<ExitIcon/>} onClick={onSignOut} disabled={isSigningOut}
                     aria-disabled={isSigningOut}>
-                    {isSigningOut ? 'Logging out…' : 'Log out'}
+                    Log out
                 </MenuItem>
             </Menu>
         </Dropdown>
