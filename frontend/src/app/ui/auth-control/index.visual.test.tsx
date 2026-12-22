@@ -1,5 +1,5 @@
 import { render } from 'vitest-browser-react';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { getCurrentUser, signOut } from '@/app/api';
@@ -126,6 +126,24 @@ test.each([320, 390, 430])('account menu on a phone (%s px)', async width => {
     await expect.element(logout).toHaveStyle({backgroundColor: 'rgba(0, 0, 0, 0)'});
     await expect.element(page.getByRole('menuitem', {name: 'Log out'})).toBeVisible();
     expectWithinViewport(page.getByRole('menu', {name: 'Account menu'}).element());
+});
+
+test('pressing a key before hovering Log out does not leave a clipped focus ring', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+    await page.viewport(1280, 720);
+    await renderNavbar('/');
+    await page.getByRole('button', {name: 'Account menu'}).click();
+    const logout = page.getByRole('menuitem', {name: 'Log out'});
+    await expect.element(logout).toBeVisible();
+
+    await userEvent.keyboard('{Shift}');
+    await logout.hover();
+
+    await expect.element(logout).toHaveFocus();
+    expect(logout.element().matches(':focus-visible')).toBe(true);
+    await expect.element(logout).toHaveStyle({
+        backgroundColor: 'rgba(255, 255, 255, 0.05)', boxShadow: 'none',
+    });
 });
 
 test('sign-out failure notification on a phone', async () => {

@@ -291,20 +291,48 @@ describe('AuthControl', () => {
         await waitFor(() => expect(trigger).toHaveFocus());
         await userEvent.keyboard('{Enter}');
 
-        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveFocus());
+        await waitFor(() => expect(screen.getByRole('menu', {name: 'Account menu'})).toHaveFocus());
     });
 
-    test.each(['{Enter}', ' '])('focuses Log out when the account menu is opened with %s', async key => {
+    test.each(['{Enter}', ' '])('pressing %s twice opens the account menu without signing out', async key => {
         vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
         render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         trigger.focus();
 
         await userEvent.keyboard(key);
+        await waitFor(() => expect(screen.getByRole('menu', {name: 'Account menu'})).toHaveFocus());
+        await userEvent.keyboard(key);
 
-        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveFocus());
+        expect(screen.getByRole('menuitem', {name: 'Log out'})).toBeInTheDocument();
+        expect(signOut).not.toHaveBeenCalled();
+    });
+
+    test('signs out with the keyboard after moving to Log out', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+        const trigger = await screen.findByRole('button', {name: 'Account menu'});
+        trigger.focus();
         await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(screen.getByRole('menu', {name: 'Account menu'})).toHaveFocus());
+
+        await userEvent.keyboard('{ArrowDown}');
+        expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+
         expect(await screen.findByRole('link', {name: 'Sign in'})).toBeInTheDocument();
+    });
+
+    test('holding Enter on Log out sends one sign-out request', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+        vi.mocked(signOut).mockReturnValue(new Promise(() => {}));
+        render(<AuthenticationProvider><AuthControl/></AuthenticationProvider>);
+        await userEvent.click(await screen.findByRole('button', {name: 'Account menu'}));
+        await userEvent.keyboard('{ArrowDown}');
+
+        await userEvent.keyboard('{Enter>5/}');
+
+        expect(signOut).toHaveBeenCalledOnce();
     });
 
     test.each(['{Tab}', '{Shift>}{Tab}{/Shift}'])('closes the account menu on %s', async key => {
@@ -313,7 +341,7 @@ describe('AuthControl', () => {
         const trigger = await screen.findByRole('button', {name: 'Account menu'});
         trigger.focus();
         await userEvent.keyboard('{Enter}');
-        await waitFor(() => expect(screen.getByRole('menuitem', {name: 'Log out'})).toHaveFocus());
+        await waitFor(() => expect(screen.getByRole('menu', {name: 'Account menu'})).toHaveFocus());
 
         await userEvent.keyboard(key);
 
