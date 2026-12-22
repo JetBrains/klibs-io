@@ -51,6 +51,8 @@ class HubAuthenticationService(
         baseUrl.toHttpUrl().newBuilder()
             .addPathSegments("api/rest/oauth2/logout")
             .addQueryParameter("client_id", properties.clientId)
+            // Start a fresh klibs login after Hub ends its session.
+            .addQueryParameter("post_logout_redirect_uri", URI(properties.callbackUrl).resolve("sign-in").toString())
             .build()
             .toUri()
 

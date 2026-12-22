@@ -46,6 +46,8 @@ function AuthControlContent({className}: { className?: string }) {
         event.currentTarget.href = getSignInUrl(currentReturnTo());
     }
     async function onSignOut() {
+        // A held Enter keeps clicking the item even while it is marked as disabled.
+        if (auth.isSigningOut) return;
         closeToast();
         const signedOut = await auth.logout();
         if (!signedOut) showToast(SIGN_OUT_ERROR_MESSAGE);
@@ -53,7 +55,7 @@ function AuthControlContent({className}: { className?: string }) {
 
     return (
         <>
-            {auth.status === 'loading' && <span className={styles.placeholder} aria-hidden="true"/>}
+            {auth.status === 'loading' && <LoadingAccountIcon/>}
             {auth.status === 'error' &&
                 <span className={styles.control} role="img" aria-label="Account unavailable">
                     <PersonIcon aria-hidden="true"/>
@@ -81,9 +83,15 @@ function AuthControlContent({className}: { className?: string }) {
     );
 }
 
+function LoadingAccountIcon() {
+    return <span className={styles.placeholder} role="img" aria-label="Loading account">
+        <PersonIcon aria-hidden="true"/>
+    </span>;
+}
+
 export default function AuthControl({className}: { className?: string }) {
     return (
-        <Suspense fallback={<span className={styles.placeholder} aria-hidden="true"/>}>
+        <Suspense fallback={<LoadingAccountIcon/>}>
             <AuthControlContent className={className}/>
         </Suspense>
     );

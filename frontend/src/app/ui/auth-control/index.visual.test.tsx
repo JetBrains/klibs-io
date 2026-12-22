@@ -1,5 +1,5 @@
 import { render } from 'vitest-browser-react';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { getCurrentUser, signOut } from '@/app/api';
@@ -17,7 +17,7 @@ vi.mock('@/app/constants', async (importOriginal) => ({
 beforeEach(() => {
     window.history.replaceState(null, '', '/');
     vi.mocked(getCurrentUser).mockReset().mockResolvedValue(null);
-    vi.mocked(signOut).mockReset().mockResolvedValue(true);
+    vi.mocked(signOut).mockReset().mockResolvedValue('signed-out');
 });
 
 const renderNavbar = (pathname: string) => {
@@ -36,6 +36,17 @@ function expectWithinViewport(element: Element) {
     expect(bounds.top).toBeGreaterThanOrEqual(0);
     expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
 }
+
+test.each([320, 1280])('account icon is visible while the session is loading (%s px)', async width => {
+    vi.mocked(getCurrentUser).mockReturnValue(new Promise(() => {}));
+    await page.viewport(width, 720);
+    await renderNavbar('/');
+
+    const icon = page.getByRole('img', {name: 'Loading account'});
+    await expect.element(icon).toBeVisible();
+    expect(icon.element().querySelector('svg')).not.toBeNull();
+    expectWithinViewport(icon.element());
+});
 
 test('navbar on the home page for a signed-out user', async () => {
     await page.viewport(1280, 720);
@@ -117,9 +128,27 @@ test.each([320, 390, 430])('account menu on a phone (%s px)', async width => {
     expectWithinViewport(page.getByRole('menu', {name: 'Account menu'}).element());
 });
 
+test('pressing a key before hovering Log out does not leave a clipped focus ring', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
+    await page.viewport(1280, 720);
+    await renderNavbar('/');
+    await page.getByRole('button', {name: 'Account menu'}).click();
+    const logout = page.getByRole('menuitem', {name: 'Log out'});
+    await expect.element(logout).toBeVisible();
+
+    await userEvent.keyboard('{Shift}');
+    await logout.hover();
+
+    await expect.element(logout).toHaveFocus();
+    expect(logout.element().matches(':focus-visible')).toBe(true);
+    await expect.element(logout).toHaveStyle({
+        backgroundColor: 'rgba(255, 255, 255, 0.05)', boxShadow: 'none',
+    });
+});
+
 test('sign-out failure notification on a phone', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUser());
-    vi.mocked(signOut).mockResolvedValue(false);
+    vi.mocked(signOut).mockResolvedValue('failed');
     await page.viewport(390, 844);
     await renderNavbar('/project/arrow-kt/arrow');
 

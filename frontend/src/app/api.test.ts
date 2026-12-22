@@ -89,6 +89,12 @@ test.each([204, 403, 500])('navigates to provider logout only after local sign-o
         headers: {Location: logoutUrl},
     })));
 
-    await expect(signOut()).resolves.toBe(status === 204);
+    await expect(signOut()).resolves.toBe(status === 204 ? 'redirecting' : 'failed');
     expect(browserUrl).toBe(status === 204 ? logoutUrl : 'https://klibs.example/');
+});
+
+test('completes local sign-out when the response has no provider redirect', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {status: 204})));
+
+    await expect(signOut()).resolves.toBe('signed-out');
 });
