@@ -36,9 +36,23 @@ export default function useAuthentication() {
         };
     }, [state.status]);
 
+    useEffect(() => {
+        // Back can restore the page exactly as it was left for Hub, still showing the signed-out account.
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (!event.persisted) return;
+            setIsSigningOut(false);
+            setState({status: 'loading'});
+        };
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
+
     const logout = useCallback(async () => {
         setIsSigningOut(true);
-        const signedOut = await signOut().catch(() => false);
+        const result = await signOut().catch(() => 'failed');
+        // Keep the current screen while the browser is leaving for Hub.
+        if (result === 'redirecting') return true;
+        const signedOut = result === 'signed-out';
         if (signedOut) {
             setState({status: 'ready', user: null});
         }
