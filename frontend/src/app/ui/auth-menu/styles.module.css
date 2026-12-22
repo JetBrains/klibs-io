@@ -36,8 +36,12 @@
 }
 
 .menu {
-    background: #1a1a1a;
     color: #b8b8ba;
+}
+
+/* Rescui animates the inner panel, so its background and shadow must move with it. */
+.menu.menu > div {
+    background: #1a1a1a;
     border-radius: 0;
     box-shadow: 0 2px 6px #0004;
 }
