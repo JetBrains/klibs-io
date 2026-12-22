@@ -18,7 +18,7 @@ import {
 
 export const getProjectById = async(id: number) => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${id}/details`, {
-        cache: 'no-store'
+        next: { revalidate: 600 }
     });
 
     return await res.json() as ProjectDetails;
@@ -36,7 +36,7 @@ export type ProjectDetailsResp = ProjectDetails | NotFoundException;
 
 export const getProjectDetails = async(ownerLogin: string, projectName: string): Promise<ProjectDetailsResp> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${ownerLogin}/${projectName}/details`, {
-        cache: 'no-store'
+        next: { revalidate: 600 }
     });
     if (!res.ok) {
         if (res.status === 404) return new NotFoundException(res);
@@ -130,7 +130,7 @@ export const compareProjects = async(projects: ProjectReference[]): Promise<Comp
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projects }),
-        cache: 'no-store'
+        next: { revalidate: 600 }
     });
     if (!res.ok) return null;
 
@@ -163,7 +163,7 @@ export const getProjectsCount = async (): Promise<string> => {
 
 export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | null> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/projects`, {
-        cache: 'no-store'
+        next: { revalidate: 3600 }
     });
 
     if (res.status !== 200) {
