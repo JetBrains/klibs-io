@@ -1,0 +1,94 @@
+databaseChangeLog:
+  - changeSet:
+        id: 2026-12-18-drop-synonyms-from-allowed-project-tags
+        author: zofia.zuzanna.wiora@jetbrains.com
+        comment: "KTL-5475: drop tag synonyms"
+        preConditions:
+          - onFail: MARK_RAN
+          - columnExists:
+              tableName: allowed_project_tags
+              columnName: synonyms
+        changes:
+          - dropColumn:
+              tableName: allowed_project_tags
+              columnName: synonyms
+  - changeSet:
+      id: 2026-12-18-remove-selected-allowed-project-tags
+      author: zofia.zuzanna.wiora@jetbrains.com
+      comment: "KTL-5475: remove tags covered by package targets or with misleading usage"
+      changes:
+        - delete:
+            tableName: project_tags
+            where: >-
+              value in ('apple', 'macos', 'linux', 'windows', 'wasm', 'native', 'kotlin-native',
+              'kotlin-dsl', 'cmp', 'udf', 'api', 'performance-optimization')
+        - delete:
+            tableName: allowed_project_tags
+            where: >-
+              name in ('apple', 'macos', 'linux', 'windows', 'wasm', 'native', 'kotlin-native',
+              'kotlin-dsl', 'cmp', 'udf', 'api', 'performance-optimization')
+  - changeSet:
+      id: 2026-12-18-merge-selected-allowed-project-tags
+      author: zofia.zuzanna.wiora@jetbrains.com
+      comment: "KTL-5475: merge duplicate tags into the surviving tag"
+      changes:
+        - sql:
+            sql: |
+              CREATE TEMP TABLE merged_project_tags (old_value, new_value) ON COMMIT DROP AS
+              VALUES ('compose-multiplatform', 'compose'),
+                     ('compose-ui', 'compose'),
+                     ('kotlin-coroutines', 'coroutines'),
+                     ('compiler-plugin', 'kotlin-compiler-plugin'),
+                     ('serializer', 'serialization'),
+                     ('agents', 'agentic-ai'),
+                     ('kmp-viewmodel', 'viewmodel');
+
+              INSERT INTO project_tags (project_id, origin, value)
+              SELECT pt.project_id, pt.origin, m.new_value
+              FROM project_tags pt
+              JOIN merged_project_tags m ON pt.value = m.old_value
+              WHERE pt.origin IN ('AI', 'USER')
+              ON CONFLICT (project_id, origin, value) DO NOTHING;
+
+              DELETE FROM project_tags
+              WHERE value IN (SELECT old_value FROM merged_project_tags);
+
+              DELETE FROM allowed_project_tags
+              WHERE name IN (SELECT old_value FROM merged_project_tags);
+  - changeSet:
+      id: 2026-12-18-fix-selected-allowed-project-tags
+      author: zofia.zuzanna.wiora@jetbrains.com
+      comment: "KTL-5475: fix rules of tags that the AI was assigning incorrectly"
+      changes:
+        - sql:
+            sql: |
+              UPDATE allowed_project_tags
+              SET definition = 'Apply when it contains a sample/demo app for Kotlin Multiplatform.',
+                  negative_cues = '["project itself is only a demo/template"]'::jsonb
+              WHERE name = 'kotlin-multiplatform-sample';
+
+              UPDATE allowed_project_tags
+              SET definition = 'Apply when it automates browsers, apps, devices or workflows via scripts/APIs.',
+                  positive_cues = '["browser/UI automation", "workflow automation", "scripting driver"]'::jsonb,
+                  negative_cues = '["manual guide only", "only its own CI/release workflow"]'::jsonb
+              WHERE name = 'automation';
+
+              UPDATE allowed_project_tags
+              SET definition = 'Apply when it manages dependency versions/catalogs of other projects.',
+                  negative_cues = '["only its own BOM/catalog/install steps"]'::jsonb
+              WHERE name = 'dependency-management';
+  - changeSet:
+      id: 2026-12-18-regenerate-ai-tags-for-fixed-allowed-project-tags
+      author: zofia.zuzanna.wiora@jetbrains.com
+      comment: "KTL-5475: remove all AI tags of projects that have a fixed tag so the AI generates them again"
+      changes:
+        - sql:
+            sql: |
+              DELETE FROM project_tags
+              WHERE origin = 'AI'
+                AND project_id IN (
+                    SELECT project_id
+                    FROM project_tags
+                    WHERE origin = 'AI'
+                      AND value IN ('kotlin-multiplatform-sample', 'automation', 'dependency-management')
+                );

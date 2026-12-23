@@ -10,5 +10,4 @@ data class AllowedTagCreationRequest(
     val definition: String?,
     val positiveCues: List<String> = emptyList(),
     val negativesCues: List<String> = emptyList(),
-    val synonyms: List<String> = emptyList(),
 )

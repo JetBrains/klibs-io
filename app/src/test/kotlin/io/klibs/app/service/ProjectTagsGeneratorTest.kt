@@ -54,7 +54,7 @@ class ProjectTagsGeneratorTest : BaseUnitWithDbLayerTest() {
 
         every {
             ai.executeOpenAiRequest(any(), "generateProjectTags", aiModels.default)
-        } returns "{\"indices\":[0,2,5]}"
+        } returns "{\"indices\":[0,1,4]}"
 
         val result = generator.generateTagsForProject(
             projectName = "TestProject",
@@ -63,6 +63,6 @@ class ProjectTagsGeneratorTest : BaseUnitWithDbLayerTest() {
             readmeMdContent = "Minimal README"
         )
 
-        assertEquals(listOf("aes", "agents", "analytics"), result)
+        assertEquals(listOf("aes", "agentic-ai", "analytics"), result)
     }
 }

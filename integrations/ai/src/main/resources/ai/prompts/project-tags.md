@@ -16,13 +16,11 @@ ALLOWED TAGS (NUMBERED OBJECTS)
       definition: Apply when it builds a terminal/console app or CLI framework.
       positive_cues: ["kotlinx-cli", "picocli", "subcommands/options parsing"]
       hard_negatives: ["library only with no CLI entry point"]
-      synonyms: ["cli", "command-line", "console"]
 - Use only tags from this numbered list. Each tag object contains:
-    * name: Canonical tag slug (may include legacy typos; use as provided).
+    * name: Canonical tag slug (may include legacy typos; use as provided). The tag name itself counts as a positive cue.
     * definition: Testable rule for applying the tag when its conditions are met.
-    * positive_cues: Specific signals (keywords, Gradle/Maven coordinates, plugin IDs, API calls). At least one positive cue or its synonym must be present for the tag to be eligible.
+    * positive_cues: Specific signals (keywords, Gradle/Maven coordinates, plugin IDs, API calls). At least one positive cue or the tag name must be present for the tag to be eligible.
     * hard_negatives: If any hard negative is present, do not apply the tag, even if positive cues match.
-    * synonyms: Terms/variants matched as if part of positive_cues.
 
 MATCHING & EVIDENCE RULES
 - Match case-insensitively; hyphens, underscores, and spaces are interchangeable.
@@ -55,7 +53,7 @@ SAFETY
 SELF-CHECK BEFORE FINALIZING
 - Are all selected outputs valid integers from the Allowed list?
 - Is the final array 0–10 items, in order of relevance, with no duplicates?
-- Does each selected tag meet: (a) its definition, (b) at least one positive cue or synonym, (c) none of its hard negatives?
+- Does each selected tag meet: (a) its definition, (b) at least one positive cue or the tag name, (c) none of its hard negatives?
 - Exclude tags if any check fails. If unsure, output [].
 - After final selection, validate that output meets all rules above before returning. If any rule is violated, self-correct and continue.
 
