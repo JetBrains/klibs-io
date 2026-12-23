@@ -1,11 +1,11 @@
 package io.klibs.integration.mcp.tool
 
+import io.klibs.core.project.service.DEFAULT_TAGS_PAGE
+import io.klibs.core.project.service.DEFAULT_TAGS_PAGE_SIZE
+import io.klibs.core.project.service.MAX_TAGS_PAGE_SIZE
+import io.klibs.core.project.service.TagService
 import io.klibs.integration.mcp.dto.api.ProjectTagsResponse
 import io.klibs.integration.mcp.mapper.McpToolMapper
-import io.klibs.integration.mcp.service.DEFAULT_TAGS_PAGE
-import io.klibs.integration.mcp.service.DEFAULT_TAGS_PAGE_SIZE
-import io.klibs.integration.mcp.service.MAX_TAGS_PAGE_SIZE
-import io.klibs.integration.mcp.service.McpProjectTagService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.ai.tool.annotation.Tool
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service
 
 @Service
 class McpProjectTagTool(
-    private val mcpProjectTagService: McpProjectTagService,
+    private val tagService: TagService,
     private val mcpToolMapper: McpToolMapper,
 ) {
     private val logger: Logger = LoggerFactory.getLogger(McpProjectTagTool::class.java)
@@ -41,9 +41,7 @@ class McpProjectTagTool(
     ): ProjectTagsResponse {
         logger.info("MCP: Listing project tags, page: $page, pageSize: $pageSize")
 
-        return mcpProjectTagService.listProjectTags(
-            page = page ?: DEFAULT_TAGS_PAGE,
-            pageSize = pageSize ?: DEFAULT_TAGS_PAGE_SIZE,
-        ).let { mcpToolMapper.mapToProjectTagsResponse(it) }
+        val tagsPage = tagService.getAllowedProjectTagsPage(page, pageSize)
+        return mcpToolMapper.mapToProjectTagsResponse(tagsPage)
     }
 }

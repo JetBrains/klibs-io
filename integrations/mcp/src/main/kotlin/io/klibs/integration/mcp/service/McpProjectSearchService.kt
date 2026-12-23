@@ -3,6 +3,8 @@ package io.klibs.integration.mcp.service
 import io.klibs.core.pckg.model.PackageOverview
 import io.klibs.core.pckg.model.TargetGroup
 import io.klibs.core.pckg.service.PackageService
+import io.klibs.core.project.service.TagService
+import io.klibs.core.project.service.UnknownProjectTagsException
 import io.klibs.core.search.controller.SearchSort
 import io.klibs.core.search.dto.validation.SearchLimits.MAX_TAGS
 import io.klibs.core.search.service.SearchService
@@ -21,7 +23,7 @@ internal const val MAX_PACKAGES_PER_PROJECT = 100
 class McpProjectSearchService(
     private val searchService: SearchService,
     private val packageService: PackageService,
-    private val mcpProjectTagService: McpProjectTagService,
+    private val tagService: TagService,
 ) {
     private companion object {
         private const val SEARCH_RESULTS_LIMIT = 5
@@ -41,7 +43,7 @@ class McpProjectSearchService(
             ownerLogin = null,
             sort = SearchSort.RELEVANCY,
             markers = emptyList(),
-            tags = mcpProjectTagService.resolveTags(tags),
+            tags = resolveTags(tags),
             page = 1,
             limit = SEARCH_RESULTS_LIMIT
         )
@@ -60,5 +62,11 @@ class McpProjectSearchService(
         }
 
         return McpProjectSearchResultDto(projects = projectResults)
+    }
+
+    private fun resolveTags(tags: List<String>): List<String> = try {
+        tagService.resolveTags(tags)
+    } catch (e: UnknownProjectTagsException) {
+        throw IllegalArgumentException("${e.message} Call listProjectTags to get the allowed tag names.")
     }
 }

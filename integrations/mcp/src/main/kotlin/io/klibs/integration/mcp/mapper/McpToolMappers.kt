@@ -2,12 +2,13 @@ package io.klibs.integration.mcp.mapper
 
 import io.klibs.core.pckg.model.PackageDetails
 import io.klibs.core.pckg.model.PackageOverview
+import io.klibs.core.project.dto.AllowedTag
+import io.klibs.core.project.dto.AllowedTagsPageDto
 import io.klibs.integration.mcp.dto.api.PackageLatestVersionResponse
 import io.klibs.integration.mcp.dto.api.ProjectSearchResponse
 import io.klibs.integration.mcp.dto.api.ProjectTagsResponse
 import io.klibs.integration.mcp.dto.service.McpPackageLatestVersionResultDto
 import io.klibs.integration.mcp.dto.service.McpProjectSearchResultDto
-import io.klibs.integration.mcp.dto.service.McpProjectTagsPageDto
 import org.springframework.stereotype.Component
 import tech.mappie.api.ObjectMappie
 import tech.mappie.api.builtin.collections.IterableToListMapper
@@ -21,7 +22,7 @@ class McpToolMapper {
     fun mapToProjectSearchResponse(serviceResponse: McpProjectSearchResultDto): ProjectSearchResponse =
         ProjectSearchResponseMapper.map(serviceResponse)
 
-    fun mapToProjectTagsResponse(tagsPage: McpProjectTagsPageDto): ProjectTagsResponse =
+    fun mapToProjectTagsResponse(tagsPage: AllowedTagsPageDto): ProjectTagsResponse =
         ProjectTagsResponseMapper.map(tagsPage)
 
 }
@@ -66,10 +67,10 @@ private object ProjectSearchResponseMapper : ObjectMappie<McpProjectSearchResult
     }
 }
 
-private object ProjectTagsResponseMapper : ObjectMappie<McpProjectTagsPageDto, ProjectTagsResponse>() {
+private object ProjectTagsResponseMapper : ObjectMappie<AllowedTagsPageDto, ProjectTagsResponse>() {
 
-    override fun map(from: McpProjectTagsPageDto): ProjectTagsResponse = mapping {
-        to::tags fromProperty from::tags transform { it.joinToString(TAGS_SEPARATOR) }
+    override fun map(from: AllowedTagsPageDto): ProjectTagsResponse = mapping {
+        to::tags fromProperty from::tags transform { it.joinToString(TAGS_SEPARATOR, transform = AllowedTag::name) }
     }
 }
 

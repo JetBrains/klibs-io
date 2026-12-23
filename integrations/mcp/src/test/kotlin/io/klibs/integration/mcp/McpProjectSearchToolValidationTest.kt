@@ -10,7 +10,6 @@ import io.klibs.core.search.service.SearchService
 import io.klibs.integration.mcp.mapper.McpToolMapper
 import io.klibs.integration.mcp.service.MAX_PACKAGES_PER_PROJECT
 import io.klibs.integration.mcp.service.McpProjectSearchService
-import io.klibs.integration.mcp.service.McpProjectTagService
 import io.klibs.integration.mcp.tool.McpProjectSearchTool
 import io.mockk.clearMocks
 import io.mockk.every
@@ -119,9 +118,10 @@ class McpProjectSearchToolValidationTest {
         @Bean
         fun mcpProjectSearchService(searchService: SearchService): McpProjectSearchService {
             val tags = mockk<TagService> {
-                every { getAllowedProjectTags() } returns listOf(allowedTag("compose"))
+                every { resolveTags(emptyList()) } returns emptyList()
+                every { resolveTags(List(MAX_TAGS) { "compose" }) } returns listOf("compose")
             }
-            return McpProjectSearchService(searchService, mockk<PackageService>(), McpProjectTagService(tags))
+            return McpProjectSearchService(searchService, mockk<PackageService>(), tags)
         }
 
         @Bean

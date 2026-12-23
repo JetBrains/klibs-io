@@ -1,25 +1,27 @@
 package io.klibs.integration.mcp
 
 import io.klibs.core.pckg.service.PackageService
+import io.klibs.core.project.service.TagService
+import io.klibs.core.project.service.UnknownProjectTagsException
 import io.klibs.core.search.service.SearchService
 import io.klibs.integration.mcp.service.McpProjectSearchService
-import io.klibs.integration.mcp.service.McpProjectTagService
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 
 class McpProjectSearchServiceTest {
 
     private val searchService = mockk<SearchService>()
     private val packageService = mockk<PackageService>()
-    private val mcpProjectTagService = mockk<McpProjectTagService> {
+    private val tagService = mockk<TagService> {
         every { resolveTags(emptyList()) } returns emptyList()
     }
-    private val uut = McpProjectSearchService(searchService, packageService, mcpProjectTagService)
+    private val uut = McpProjectSearchService(searchService, packageService, tagService)
 
     @Test
     fun `searchProjects returns projects with packages`() {
@@ -76,7 +78,7 @@ class McpProjectSearchServiceTest {
 
     @Test
     fun `searchProjects searches by resolved tags`() {
-        every { mcpProjectTagService.resolveTags(listOf("COMPOSE")) } returns listOf("compose")
+        every { tagService.resolveTags(listOf("COMPOSE")) } returns listOf("compose")
         every {
             searchService.search(any(), any(), any(), any(), any(), listOf("compose"), any(), any())
         } returns emptyList()
@@ -157,4 +159,18 @@ class McpProjectSearchServiceTest {
         assertEquals(listOf("popular", "newer-niche", "old-niche"), result.projects[0].packages.map { it.artifactId })
     }
 
+    @Test
+    fun `searchProjects points to listProjectTags when submitted tags are unknown`() {
+        every { tagService.resolveTags(listOf("http client")) } throws
+                UnknownProjectTagsException(setOf("http client"))
+
+        val exception = assertThrows<IllegalArgumentException> {
+            uut.mcpProjectSearch(query = null, targetFilters = emptyList(), tags = listOf("http client"))
+        }
+
+        assertEquals(
+            "Unknown project tags: \"http client\". Call listProjectTags to get the allowed tag names.",
+            exception.message,
+        )
+    }
 }
