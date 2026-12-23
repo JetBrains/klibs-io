@@ -11,6 +11,7 @@ import {
     SearchParams,
     SearchProjectsRequest,
     TagsStats,
+    TrendingResponse,
     toTargetGroupFilters
 } from "@/app/types";
 
@@ -159,9 +160,11 @@ export const getProjectsCount = async (): Promise<string> => {
     return String(rounded);
 };
 
+const REVALIDATE_HOURLY_SECONDS = 60 * 60;
+
 export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | null> => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/projects`, {
-        next: { revalidate: 3600 }
+        next: { revalidate: REVALIDATE_HOURLY_SECONDS }
     });
 
     if (res.status !== 200) {
@@ -169,6 +172,30 @@ export const getCategoriesWithProjects = async (): Promise<CategoriesResponse | 
     }
 
     return await res.json() as CategoriesResponse;
+};
+
+export const isTrendingEnabled = () => process.env.NEXT_PUBLIC_TRENDING_ENABLED === "true";
+
+// page starts at 1
+export const getTrending = async (page: number, limit: number): Promise<TrendingResponse | null> => {
+    if (!isTrendingEnabled()) {
+        return null;
+    }
+
+    try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/trending?page=${page}&limit=${limit}`, {
+            next: { revalidate: REVALIDATE_HOURLY_SECONDS }
+        });
+
+        if (res.status !== 200) {
+            return null;
+        }
+
+        return await res.json() as TrendingResponse;
+    } catch {
+        // The home page must render without the trending block.
+        return null;
+    }
 };
 
 // Paging stays in the query string on both search endpoints; everything else moves to the body.

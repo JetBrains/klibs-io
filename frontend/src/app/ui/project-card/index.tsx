@@ -18,9 +18,11 @@ interface ProjectCardProps {
 	featuredProject?: ProjectSearchResults;
 	className?: string;
 	search?: string;
+	/** Where the card is shown, for the click event. */
+	eventLabel?: "trending" | "category";
 }
 
-export default function ProjectCard({ featuredProject, className, search }: ProjectCardProps) {
+export default function ProjectCard({ featuredProject, className, search, eventLabel }: ProjectCardProps) {
 	const projectLink = featuredProject ? getProjectLink(featuredProject) : null;
 	const isJetBrainsKotlinOwner = JETBRAINS_KOTLIN_OWNER_LOGINS.some(ownerLogin => ownerLogin === featuredProject?.ownerLogin);
 	const affiliation = isJetBrainsKotlinOwner
@@ -58,7 +60,10 @@ export default function ProjectCard({ featuredProject, className, search }: Proj
 			data-project-affiliation={affiliation?.type}
 			href={String(projectLink)}
 			title={featuredProject && featuredProject.name}
-			onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, { eventCategory: `${featuredProject?.name}` })}
+			onClick={() => trackEvent(GAEvent.PROJECT_CARD_CLICK, {
+				eventCategory: `${featuredProject?.name}`,
+				...(eventLabel ? { eventLabel } : {}),
+			})}
 		>
 			{featuredProject &&
 				<>

@@ -1,0 +1,119 @@
+databaseChangeLog:
+  - changeSet:
+      id: create trending_score table
+      author: nikita.vlaev@jetbrains.com
+      comment: "Latest score per signal and project, and the last fetch error."
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: trending_score
+      changes:
+        - createTable:
+            tableName: trending_score
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_trending_score
+              - column:
+                  name: signal
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: project_id
+                  type: INT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_trending_score_project_id
+                    references: project(id)
+                    deleteCascade: true
+              - column:
+                  name: scored_at
+                  type: TIMESTAMP
+              - column:
+                  name: window_end
+                  type: DATE
+              - column:
+                  name: window_count
+                  type: INT
+              - column:
+                  name: past_window_median
+                  type: DOUBLE PRECISION
+              - column:
+                  name: last_error_at
+                  type: TIMESTAMP
+              - column:
+                  name: last_error
+                  type: VARCHAR(500)
+        - addUniqueConstraint:
+            tableName: trending_score
+            columnNames: signal, project_id
+            constraintName: uq_trending_score_signal_project
+
+  - changeSet:
+      id: create trending_day table
+      author: nikita.vlaev@jetbrains.com
+      comment: "One ranker result per day and signal. Evidence record and source for GET /trending."
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: trending_day
+      changes:
+        - createTable:
+            tableName: trending_day
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_trending_day
+              - column:
+                  name: day
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: signal
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  remarks: "PUBLISHED or INSUFFICIENT_COVERAGE."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: coverage
+                  type: DOUBLE PRECISION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: exclusions
+                  type: JSONB
+                  remarks: "Excluded project counts by reason."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entries
+                  type: JSONB
+                  remarks: "Full qualifying list: projectId, rank, windowCount, pastWindowMedian, pace, windowStart, windowEnd."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: computed_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: trending_day
+            columnNames: day, signal
+            constraintName: uq_trending_day_day_signal

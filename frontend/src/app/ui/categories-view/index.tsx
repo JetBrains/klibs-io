@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react";
+import React, { ReactNode } from "react";
 import Link from "next/link";
 import { Category, ProjectSearchResults, CategoryWithProjects } from "@/app/types";
 import ProjectCard from "@/app/ui/project-card";
@@ -63,7 +63,7 @@ function CategorySection({ category, projects }: CategorySectionProps) {
             </div>
             <Container mode="wrapper" cardGrid>
                 {projects.slice(0, CATEGORY_ITEMS_LIMIT).map((project) => (
-                    <ProjectCard key={project.id} featuredProject={project} />
+                    <ProjectCard key={project.id} featuredProject={project} eventLabel="category" />
                 ))}
                 {projects.length < CATEGORY_ITEMS_LIMIT && <PlaceholderCard />}
             </Container>
@@ -73,22 +73,27 @@ function CategorySection({ category, projects }: CategorySectionProps) {
 
 interface CategoriesViewProps {
     categoryWithProjects: CategoryWithProjects[];
+    /** Shown right after the Kotlin grant winners category, or first when that category is missing. */
+    trending?: ReactNode;
 }
 
-export default function CategoriesView({ categoryWithProjects }: CategoriesViewProps) {
-    if (categoryWithProjects.length === 0) {
+export default function CategoriesView({ categoryWithProjects, trending }: CategoriesViewProps) {
+    if (categoryWithProjects.length === 0 && !trending) {
         return null;
     }
 
-    return (
-        <div>
-            {categoryWithProjects.map(({ category, projects }) => (
-                <CategorySection
-                    key={category.name}
-                    category={category}
-                    projects={projects}
-                />
-            ))}
-        </div>
-    );
+    const trendingIndex = categoryWithProjects.findIndex(
+        ({ category }) => toCategorySlug(category.name) === GRANT_WINNERS_SLUG
+    ) + 1;
+    const sections = categoryWithProjects.map(({ category, projects }) => (
+        <CategorySection
+            key={category.name}
+            category={category}
+            projects={projects}
+        />
+    ));
+    sections.splice(trendingIndex, 0, <React.Fragment key="trending">{trending}</React.Fragment>);
+
+    // Sections stay siblings so the spacing between them never depends on where trending sits.
+    return <div>{sections}</div>;
 }

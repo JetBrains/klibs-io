@@ -7,6 +7,7 @@ import io.klibs.core.scm.repository.ScmRepositoryRepository
 import io.klibs.core.scm.repository.ScmRepositorySchedulingRepository
 import io.klibs.core.scm.repository.health.OssHealthIssueOrPrSyncService
 import io.klibs.core.scm.repository.health.OssHealthScoreService
+import io.klibs.core.trending.GitHubStarSignal
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -25,6 +26,7 @@ class GitHubRepositoryUpdatingServiceTest {
     private val githubIndexingService = mockk<GitHubIndexingService>(relaxed = true)
     private val ossHealthIssueOrPrSyncService = mockk<OssHealthIssueOrPrSyncService>(relaxUnitFun = true)
     private val ossHealthScoreService = mockk<OssHealthScoreService>(relaxUnitFun = true)
+    private val gitHubStarSignal = mockk<GitHubStarSignal>(relaxUnitFun = true)
 
     private val uut = GitHubRepositoryUpdatingService(
         scmRepositoryRepository = scmRepositoryRepository,
@@ -32,6 +34,7 @@ class GitHubRepositoryUpdatingServiceTest {
         githubIndexingService = githubIndexingService,
         ossHealthIssueOrPrSyncService = ossHealthIssueOrPrSyncService,
         ossHealthScoreService = ossHealthScoreService,
+        gitHubStarSignal = gitHubStarSignal,
         reposUpdatedPerCall = 3,
     )
 
@@ -76,6 +79,7 @@ class GitHubRepositoryUpdatingServiceTest {
         verify(exactly = 0) { schedulingRepository.clearSchedule(any()) }
         verify(exactly = 0) { ossHealthIssueOrPrSyncService.isDue(any(), any()) }
         verify(exactly = 0) { ossHealthScoreService.isDue(any(), any()) }
+        verify(exactly = 0) { gitHubStarSignal.syncIfDue(any(), any()) }
     }
 
     @Test
@@ -105,6 +109,33 @@ class GitHubRepositoryUpdatingServiceTest {
 
         verify(exactly = 1) { githubIndexingService.updateRepo(r1) }
         verify(exactly = 1) { githubIndexingService.updateRepo(r2) }
+    }
+
+    @Test
+    fun `star history sync runs after a successful update`() {
+        val repo = repo(id = 1)
+        every { scmRepositoryRepository.findMultipleForUpdate(any()) } returns listOf(repo)
+        every { ossHealthIssueOrPrSyncService.isDue(repo, any()) } returns false
+        every { ossHealthScoreService.isDue(repo, any()) } returns false
+
+        uut.syncRepositoryWithGitHub()
+
+        verify(exactly = 1) { gitHubStarSignal.syncIfDue(repo, any()) }
+    }
+
+    @Test
+    fun `star history failure does not block the next repo`() {
+        val r1 = repo(id = 1)
+        val r2 = repo(id = 2)
+        every { scmRepositoryRepository.findMultipleForUpdate(any()) } returns listOf(r1, r2)
+        every { ossHealthIssueOrPrSyncService.isDue(any(), any()) } returns false
+        every { ossHealthScoreService.isDue(any(), any()) } returns false
+        every { gitHubStarSignal.syncIfDue(r1, any()) } throws RuntimeException("boom")
+
+        uut.syncRepositoryWithGitHub()
+
+        verify(exactly = 1) { githubIndexingService.updateRepo(r2) }
+        verify(exactly = 1) { gitHubStarSignal.syncIfDue(r2, any()) }
     }
 
     @Test

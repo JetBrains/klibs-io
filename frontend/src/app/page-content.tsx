@@ -4,6 +4,7 @@ import React, {Suspense, useState, useEffect} from "react";
 import {
     Category,
     CategoryWithProjects,
+    TrendingResponse,
     parseTargetGroupFilters, SearchMode,
     SearchParams,
     SearchSort
@@ -14,6 +15,7 @@ import { toCategorySlug } from "@/app/helpers";
 import SearchContainer from "@/app/ui/search-container";
 import {SearchResults} from "@/app/ui/search-results/search-results";
 import CategoriesView from "@/app/ui/categories-view";
+import TrendingView from "@/app/ui/trending-view";
 import CategoryResults from "@/app/ui/category-results";
 import Container from "@/app/ui/container";
 
@@ -25,6 +27,9 @@ interface PageContentProps {
     categories: Category[];
     categoryWithProjects: CategoryWithProjects[];
     projectsCount: string;
+    trendingEnabled?: boolean;
+    /** Null when the request failed; the block then says the data is unavailable. */
+    trendingResponse?: TrendingResponse | null;
 }
 
 function hasActiveFilters(filters: SearchParams): boolean {
@@ -36,7 +41,9 @@ function hasActiveFilters(filters: SearchParams): boolean {
     );
 }
 
-function FilterWithResults({ categories, categoryWithProjects, projectsCount }: PageContentProps) {
+function FilterWithResults(
+    { categories, categoryWithProjects, projectsCount, trendingEnabled = false, trendingResponse = null }: PageContentProps
+) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const [filters, setFilters] = useState<SearchParams>(
@@ -166,7 +173,10 @@ function FilterWithResults({ categories, categoryWithProjects, projectsCount }: 
                 {selectedCategory ? (
                     <CategoryResults category={selectedCategory} searchQuery={appliedCategoryQuery} />
                 ) : showCategoriesView ? (
-                    <CategoriesView categoryWithProjects={categoryWithProjects} />
+                    <CategoriesView
+                        categoryWithProjects={categoryWithProjects}
+                        trending={trendingEnabled ? <TrendingView response={trendingResponse} /> : undefined}
+                    />
                 ) : (
                     <SearchResults
                         filters={filters}
@@ -180,7 +190,9 @@ function FilterWithResults({ categories, categoryWithProjects, projectsCount }: 
     );
 }
 
-export default function PageContent({ categories, categoryWithProjects, projectsCount }: PageContentProps) {
+export default function PageContent(
+    { categories, categoryWithProjects, projectsCount, trendingEnabled, trendingResponse }: PageContentProps
+) {
 
     useEffect(() => {
         const focusManager = new FocusManager();
@@ -191,7 +203,13 @@ export default function PageContent({ categories, categoryWithProjects, projects
 
     return (
         <Suspense>
-            <FilterWithResults categories={categories} categoryWithProjects={categoryWithProjects} projectsCount={projectsCount} />
+            <FilterWithResults
+                categories={categories}
+                categoryWithProjects={categoryWithProjects}
+                projectsCount={projectsCount}
+                trendingEnabled={trendingEnabled}
+                trendingResponse={trendingResponse}
+            />
         </Suspense>
     );
 }
