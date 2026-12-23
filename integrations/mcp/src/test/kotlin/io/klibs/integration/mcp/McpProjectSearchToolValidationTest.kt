@@ -2,7 +2,9 @@ package io.klibs.integration.mcp
 
 import io.klibs.core.pckg.model.TargetGroup
 import io.klibs.core.pckg.service.PackageService
+import io.klibs.core.project.service.TagService
 import io.klibs.core.search.dto.validation.SearchLimits.MAX_QUERY_LENGTH
+import io.klibs.core.search.dto.validation.SearchLimits.MAX_TAGS
 import io.klibs.core.search.repository.ProjectSearchRepository
 import io.klibs.core.search.service.SearchService
 import io.klibs.integration.mcp.mapper.McpToolMapper
@@ -56,6 +58,18 @@ class McpProjectSearchToolValidationTest {
     }
 
     @Test
+    fun `accepts submitted tags at the limit including duplicates`() {
+        assertDoesNotThrow { uut.searchProjects(tags = List(MAX_TAGS) { "compose" }) }
+        verify(exactly = 1) { projectSearchRepository.find(any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `rejects submitted tags above the limit before deduplication`() {
+        assertThrows<ConstraintViolationException> { uut.searchProjects(tags = List(MAX_TAGS + 1) { "compose" }) }
+        assertSearchNotExecuted()
+    }
+
+    @Test
     fun `rejects Unknown target group without executing the search`() {
         val filters = listOf(mapOf(TargetGroup.Unknown to emptySet<String>()))
         assertThrows<ConstraintViolationException> {
@@ -102,8 +116,13 @@ class McpProjectSearchToolValidationTest {
         )
 
         @Bean
-        fun mcpProjectSearchService(searchService: SearchService) =
-            McpProjectSearchService(searchService, mockk<PackageService>())
+        fun mcpProjectSearchService(searchService: SearchService): McpProjectSearchService {
+            val tags = mockk<TagService> {
+                every { resolveTags(emptyList()) } returns emptyList()
+                every { resolveTags(List(MAX_TAGS) { "compose" }) } returns listOf("compose")
+            }
+            return McpProjectSearchService(searchService, mockk<PackageService>(), tags)
+        }
 
         @Bean
         fun mcpProjectSearchTool(mcpProjectSearchService: McpProjectSearchService) =
