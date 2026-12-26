@@ -14,8 +14,7 @@ class AllowedTagMapper {
             name = request.name,
             definition = request.definition,
             positiveCues = request.positiveCues,
-            negativesCues = request.negativesCues,
-            synonyms = request.synonyms
+            negativesCues = request.negativesCues
         )
 
     fun mapToAllAllowedTagsResponse(allowedTag: List<AllowedTag>): AllAllowedTagsResponse {
@@ -31,8 +30,7 @@ class AllowedTagMapper {
             name = allowedTag.name,
             definition = allowedTag.definition,
             positiveCues = allowedTag.positiveCues,
-            negativesCues = allowedTag.negativesCues,
-            synonyms = allowedTag.synonyms
+            negativesCues = allowedTag.negativesCues
         )
 
     fun mapDtoToEntity(allowedTag: AllowedTag) =
@@ -40,7 +38,6 @@ class AllowedTagMapper {
             name = allowedTag.name,
             definition = allowedTag.definition,
             positiveCues = allowedTag.positiveCues,
-            synonyms = allowedTag.synonyms,
             negativesCues = allowedTag.negativesCues
         )
 }

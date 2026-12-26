@@ -101,8 +101,7 @@ internal class ProjectTagsGenerationService(
             val def = r.definition ?: ""
             val pos = r.positiveCues.joinToString(", ", prefix = "[", postfix = "]") { it }
             val neg = r.negativesCues.joinToString(", ", prefix = "[", postfix = "]") { it }
-            val syn = r.synonyms.joinToString(", ", prefix = "[", postfix = "]") { it }
-            "${i}:{name:\"${r.name}\", definition:\"${def.replace("\"","\\\"")}\", positive_cues:${pos}, hard_negatives:${neg}, synonyms:${syn}}"
+            "${i}:{name:\"${r.name}\", definition:\"${def.replace("\"","\\\"")}\", positive_cues:${pos}, hard_negatives:${neg}}"
         }
     }
 

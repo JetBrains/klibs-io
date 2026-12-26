@@ -5,5 +5,4 @@ data class AllowedTag(
     val definition: String?,
     val positiveCues: List<String>,
     val negativesCues: List<String>,
-    val synonyms: List<String>,
 )
