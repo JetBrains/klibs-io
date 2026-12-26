@@ -91,7 +91,7 @@ class McpProjectSearchToolE2ETest {
 
     @Test
     fun `searchProjects tolerates an omitted maxPackagesPerProject over a real MCP call`() {
-        every { mcpProjectSearchService.mcpProjectSearch(any(), any(), any()) } returns
+        every { mcpProjectSearchService.mcpProjectSearch(any(), any(), any(), any()) } returns
             McpProjectSearchResultDto(projects = emptyList())
 
         val result = client.callTool(CallToolRequest("searchProjects", mapOf("query" to "kotlin")))
@@ -107,8 +107,17 @@ class McpProjectSearchToolE2ETest {
     }
 
     @Test
+    fun `searchProjects marks query and tags optional`() {
+        val search = client.listTools().tools().single { it.name() == "searchProjects" }
+
+        val required = (search.inputSchema()["required"] as? List<*>).orEmpty()
+        assertFalse("query" in required)
+        assertFalse("tags" in required)
+    }
+
+    @Test
     fun `logs tool failure at ERROR before surfacing it as an error result`() {
-        every { mcpProjectSearchService.mcpProjectSearch(any(), any(), any()) } throws
+        every { mcpProjectSearchService.mcpProjectSearch(any(), any(), any(), any()) } throws
             RuntimeException("boom")
 
         val result = client.callTool(CallToolRequest("searchProjects", mapOf("query" to "kotlin")))

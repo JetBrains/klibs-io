@@ -8,6 +8,7 @@ data class ProjectSearchResponse(
         val projectAuthor: String,
         val description: String?,
         val targets: List<String>,
+        val tags: List<String>,
         val packages: List<ProjectPackage>,
         val totalPackages: Int,
     )

@@ -2,6 +2,7 @@ package io.klibs.integration.mcp.tool
 
 import io.klibs.core.pckg.model.TargetGroup
 import io.klibs.core.search.dto.validation.SearchLimits.MAX_QUERY_LENGTH
+import io.klibs.core.search.dto.validation.SearchLimits.MAX_TAGS
 import io.klibs.integration.mcp.dto.api.ProjectSearchResponse
 import io.klibs.integration.mcp.mapper.McpToolMapper
 import io.klibs.integration.mcp.service.DEFAULT_MAX_PACKAGES_PER_PROJECT
@@ -18,10 +19,10 @@ class McpProjectSearchTool(
     private val mcpProjectSearchService: McpProjectSearchService,
     private val mcpToolMapper: McpToolMapper
 ) {
-    private val logger: Logger = LoggerFactory.getLogger(McpPackageTool::class.java)
+    private val logger: Logger = LoggerFactory.getLogger(McpProjectSearchTool::class.java)
 
     @Tool(
-        description = """Searches for Kotlin Multiplatform projects by keywords, platforms/targets, and kotlin version.
+        description = """Searches for Kotlin Multiplatform projects by keywords, platforms/targets, and project tags.
             Request arguments additional information:
               Available groups and their targets:
               - JVM: 1.6, 1.7, 1.8, 9-25+
@@ -43,13 +44,15 @@ class McpProjectSearchTool(
             - projectAuthor: Owner/author login
             - description: Short summary of what the project does, or null if unavailable
             - targets: List of supported targets
+            - tags: List of project tags
             - packages: The project's packages (newest first), capped at maxPackagesPerProject, each with groupId, artifactId, latestVersion, latestStableVersion (or null if the package has no stable release), and description
             - totalPackages: Total number of packages the project publishes (may exceed the returned count; raise maxPackagesPerProject to retrieve more)"""
     )
     fun searchProjects(
         @ToolParam(
             description = "Free text search keywords (e.g. 'serialization', 'state machine', 'compose ui'). " +
-                    "At most $MAX_QUERY_LENGTH characters."
+                    "At most $MAX_QUERY_LENGTH characters.",
+            required = false,
         )
         query: String? = null,
         @ToolParam(
@@ -69,12 +72,23 @@ class McpProjectSearchTool(
             required = false
         )
         maxPackagesPerProject: Int? = null,
+        @ToolParam(
+            description = "Up to $MAX_TAGS tag names (e.g. 'compose', 'sdk', 'web', 'coroutines', 'desktop', 'utility', " +
+                    "'ui', 'client', 'service-sdk', 'wrapper', 'serialization', 'kotlin-flow'), case-insensitive. " +
+                    "A project must have all of them. Call listProjectTags for allowed names.",
+            required = false
+        )
+        tags: List<String>? = null,
     ): ProjectSearchResponse {
-        logger.info("MCP: Searching for projects with query: $query, targetFilters: $targetGroupFilters")
+        logger.info("MCP: Searching for projects with query: $query, targetFilters: $targetGroupFilters, tags: $tags")
 
         val maxPackages = maxPackagesPerProject ?: DEFAULT_MAX_PACKAGES_PER_PROJECT
 
-        return mcpProjectSearchService.mcpProjectSearch(query, targetGroupFilters.orEmpty(), maxPackages)
-            .let { mcpToolMapper.mapToProjectSearchResponse(it) }
+        return mcpProjectSearchService.mcpProjectSearch(
+            query = query,
+            targetFilters = targetGroupFilters.orEmpty(),
+            maxPackagesPerProject = maxPackages,
+            tags = tags.orEmpty(),
+        ).let { mcpToolMapper.mapToProjectSearchResponse(it) }
     }
 }

@@ -1,11 +1,9 @@
 package io.klibs.integration.mcp
 
-import io.klibs.core.owner.ScmOwnerType
 import io.klibs.core.pckg.model.PackageOverview
 import io.klibs.core.pckg.model.PackagePlatform
 import io.klibs.core.pckg.model.PackageTarget
 import io.klibs.core.pckg.model.TargetGroup
-import io.klibs.core.search.dto.repository.SearchProjectResult
 import io.klibs.integration.mcp.dto.service.McpProjectSearchResultDto
 import io.klibs.integration.mcp.mapper.McpToolMapper
 import io.klibs.integration.mcp.service.McpProjectSearchService
@@ -28,17 +26,20 @@ class McpProjectSearchToolTest {
     fun `searchProjects passes all parameters to service`() {
         val serviceResponse = McpProjectSearchResultDto(projects = emptyList())
         val targetFilters = listOf(mapOf(TargetGroup.JVM to setOf("11", "17")))
+        val tags = listOf("compose", "sdk")
 
         every {
             mcpProjectSearchService.mcpProjectSearch(
                 query = "kotlin",
                 targetFilters = targetFilters,
+                tags = tags,
             )
         } returns serviceResponse
 
         val result = uut.searchProjects(
             query = "kotlin",
             targetGroupFilters = targetFilters,
+            tags = tags,
         )
 
         assertTrue(result.projects.isEmpty())
@@ -46,6 +47,7 @@ class McpProjectSearchToolTest {
             mcpProjectSearchService.mcpProjectSearch(
                 query = "kotlin",
                 targetFilters = targetFilters,
+                tags = tags,
             )
         }
     }
@@ -65,7 +67,11 @@ class McpProjectSearchToolTest {
         val serviceResponse = McpProjectSearchResultDto(
             projects = listOf(
                 McpProjectSearchResultDto.ProjectInfoDto(
-                    project = searchProjectResult(),
+                    project = createSearchProjectResult(
+                        name = "kstatemachine",
+                        ownerLogin = "KStateMachine",
+                        tags = listOf("state-management"),
+                    ),
                     packages = listOf(packageOverview),
                     totalPackages = 1
                 )
@@ -83,6 +89,7 @@ class McpProjectSearchToolTest {
         assertEquals("KStateMachine", mappedProject.projectAuthor)
         assertEquals("Test project", mappedProject.description)
         assertEquals(emptyList<String>(), mappedProject.targets)
+        assertEquals(listOf("state-management"), mappedProject.tags)
         assertEquals(1, mappedProject.totalPackages)
 
         val mappedPackage = mappedProject.packages.single()
@@ -93,21 +100,4 @@ class McpProjectSearchToolTest {
         assertEquals("KStateMachine core module", mappedPackage.description)
     }
 
-    private fun searchProjectResult() = SearchProjectResult(
-        id = 1,
-        name = "kstatemachine",
-        repoName = "kstatemachine",
-        description = "Test project",
-        vcsStars = 100,
-        ownerType = ScmOwnerType.ORGANIZATION,
-        ownerLogin = "KStateMachine",
-        licenseName = "Apache-2.0",
-        latestVersion = "0.32.0-alpha",
-        latestVersionPublishedAt = Instant.now(),
-        createdAt = Instant.EPOCH,
-        lastActivityAt = Instant.EPOCH,
-        targets = emptyList(),
-        tags = emptyList(),
-        markers = emptyList()
-    )
 }
