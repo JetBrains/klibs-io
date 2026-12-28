@@ -48,10 +48,30 @@ describe('TrendingView', () => {
         render(<TrendingView response={day([])} />);
 
         expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();
-        expect(screen.getByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+        expect(screen.getByText('Nothing was gaining stars faster than usual')).toBeVisible();
     });
 
-    test('says the data is unavailable when there is no recent day', () => {
+    test('says when the list was last updated only when the day is stale', () => {
+        const { rerender } = render(<TrendingView response={trendingResponse(0, { projects: entries, day: '2026-12-22', stale: true })} />);
+
+        expect(screen.getByTitle('Project 1')).toBeVisible();
+        expect(screen.getByTestId('trending-stale')).toHaveTextContent(
+            'Last updated on Dec 22. Trending data may be out of date.',
+        );
+
+        rerender(<TrendingView response={day(entries)} />);
+
+        expect(screen.queryByTestId('trending-stale')).toBeNull();
+    });
+
+    test('says nothing was trending on a stale empty day, with the date', () => {
+        render(<TrendingView response={trendingResponse(0, { day: '2026-12-22', stale: true })} />);
+
+        expect(screen.getByText('Nothing was gaining stars faster than usual')).toBeVisible();
+        expect(screen.getByTestId('trending-stale')).toHaveTextContent('Last updated on Dec 22.');
+    });
+
+    test('says the data is unavailable when no day was ever published', () => {
         render(<TrendingView response={trendingResponse(0, { day: null })} />);
 
         expect(screen.getByRole('heading', { name: 'Trending' })).toBeVisible();

@@ -28,8 +28,16 @@ test('trending page when nothing is trending', async () => {
     vi.mocked(getTrending).mockResolvedValue(trendingResponse(0));
     await render(<TrendingResults />);
 
-    await expect.element(page.getByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+    await expect.element(page.getByText('Nothing was gaining stars faster than usual')).toBeVisible();
     await takeSnapshot('trending page empty');
+});
+
+test('trending page when the day is stale', async () => {
+    vi.mocked(getTrending).mockResolvedValue(trendingResponse(3, { day: '2026-12-22', stale: true }));
+    await render(<TrendingResults />);
+
+    await expect.element(page.getByText('Last updated on Dec 22. Trending data may be out of date.')).toBeVisible();
+    await takeSnapshot('trending page stale');
 });
 
 test('trending page when the data is unavailable', async () => {

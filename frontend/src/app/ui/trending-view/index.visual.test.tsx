@@ -41,6 +41,18 @@ test('trending block when nothing is trending', async () => {
     await takeSnapshot('trending block empty');
 });
 
+test('trending block when the day is stale', async () => {
+    await render(<TrendingView response={trendingResponse(3, { day: '2026-12-22', stale: true })} />);
+
+    await takeSnapshot('trending block stale');
+});
+
+test('trending block when the day is stale and empty', async () => {
+    await render(<TrendingView response={trendingResponse(0, { day: '2026-12-22', stale: true })} />);
+
+    await takeSnapshot('trending block stale empty');
+});
+
 test('trending block when the data is unavailable', async () => {
     await render(<TrendingView response={null} />);
 

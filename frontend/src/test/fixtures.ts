@@ -397,10 +397,11 @@ export const trendingProject = (overrides: Partial<TrendingProject> = {}): Trend
     ...overrides,
 });
 
-/** A published day with [count] projects; pass `day: null` for a day too old to serve. */
+/** A fresh published day with [count] projects; pass `day: null` for none ever published, `stale: true` for an old one. */
 export const trendingResponse = (count: number, overrides: Partial<TrendingResponse> = {}): TrendingResponse => ({
     signal: 'github_stars',
     day: '2026-12-15',
+    stale: false,
     projects: Array.from({ length: count }, (_, i) =>
         trendingProject({ project: projectSearchResult({ id: i + 1, name: `Project ${i + 1}` }) }),
     ),

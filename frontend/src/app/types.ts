@@ -428,6 +428,8 @@ export interface TrendingProject {
 export interface TrendingResponse {
 	signal: string;
 	day: string | null;
+	/** The day is more than 3 days old; missing from backends older than this flag. */
+	stale?: boolean;
 	projects: TrendingProject[];
 }
 

@@ -95,10 +95,18 @@ describe('TrendingResults', () => {
         vi.mocked(getTrending).mockResolvedValueOnce(trendingResponse(0));
         render(<TrendingResults />);
 
-        expect(await screen.findByText('Nothing is gaining stars faster than usual right now')).toBeVisible();
+        expect(await screen.findByText('Nothing was gaining stars faster than usual')).toBeVisible();
     });
 
-    test('says the data is unavailable when there is no recent day', async () => {
+    test('says when the list was last updated when the day is stale', async () => {
+        vi.mocked(getTrending).mockResolvedValueOnce(trendingResponse(3, { day: '2026-12-22', stale: true }));
+        render(<TrendingResults />);
+
+        expect(await screen.findByText('Last updated on Dec 22. Trending data may be out of date.')).toBeVisible();
+        expect(screen.getByText('Project 1')).toBeVisible();
+    });
+
+    test('says the data is unavailable when no day was ever published', async () => {
         vi.mocked(getTrending).mockResolvedValueOnce(trendingResponse(0, { day: null }));
         render(<TrendingResults />);
 

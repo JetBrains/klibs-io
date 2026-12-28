@@ -15,12 +15,25 @@ import {
 import styles from './styles.module.css';
 
 export const HOME_TRENDING_CARDS = 6;
-export const TRENDING_EMPTY_TEXT = 'Nothing is gaining stars faster than usual right now';
+export const TRENDING_EMPTY_TEXT = 'Nothing was gaining stars faster than usual';
 export const TRENDING_UNAVAILABLE_TEXT = 'Trending data is temporarily unavailable';
 
-/** No response at all, or no published day recent enough to serve: the pipeline or the backend is down. */
+/** No response at all, or no day ever published: the backend is down or the pipeline never ran. */
 export function isTrendingUnavailable(response: TrendingResponse | null): boolean {
     return response === null || response.day === null;
+}
+
+/** The day of a response the backend flagged as stale, otherwise null. */
+export function trendingStaleDay(response: TrendingResponse | null): string | null {
+    return response?.stale && response.day ? response.day : null;
+}
+
+/**
+ * An absolute date such as "Dec 22": the page is cached for an hour, so "N days ago" would drift.
+ * Formatted in UTC because the day is a UTC calendar day.
+ */
+function formatTrendingDay(day: string): string {
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 const HOW_WE_PICK = (
@@ -34,19 +47,29 @@ const HOW_WE_PICK = (
 // Keeps the tooltip off the viewport edge on narrow screens; matches the page side gutter.
 const TOOLTIP_MODIFIERS = [{ name: 'preventOverflow' as const, options: { padding: 16 } }];
 
-/** The subtitle with the "How we pick" tooltip, shared by the home block and the trending page. */
-export function TrendingSubtitle() {
+/**
+ * The subtitle with the "How we pick" tooltip, shared by the home block and the trending page.
+ * [staleDay] adds a muted line saying when the list was last updated.
+ */
+export function TrendingSubtitle({ staleDay }: { staleDay: string | null }) {
     return (
-        <p className={`${textCn('rs-text-3')} ${styles.subtitle}`}>
-            Trending libraries in the last {TRENDING_WINDOW_DAYS} days by GitHub{' '}
-            {/* Keeps the icon on the line with the last word instead of wrapping alone or floating at the edge. */}
-            <span className={styles.lastWord}>
-                stars
-                <Tooltip placement="bottom" content={HOW_WE_PICK} modifiers={TOOLTIP_MODIFIERS}>
-                    <InfoOutlineIcon className={styles.infoIcon} size="s" tabIndex={0} aria-label="How we pick"/>
-                </Tooltip>
-            </span>
-        </p>
+        <>
+            <p className={`${textCn('rs-text-3')} ${styles.subtitle}`}>
+                Trending libraries in the last {TRENDING_WINDOW_DAYS} days by GitHub{' '}
+                {/* Keeps the icon on the line with the last word instead of wrapping alone or floating at the edge. */}
+                <span className={styles.lastWord}>
+                    stars
+                    <Tooltip placement="bottom" content={HOW_WE_PICK} modifiers={TOOLTIP_MODIFIERS}>
+                        <InfoOutlineIcon className={styles.infoIcon} size="s" tabIndex={0} aria-label="How we pick"/>
+                    </Tooltip>
+                </span>
+            </p>
+            {staleDay && (
+                <p className={`${textCn('rs-text-3', { hardness: 'pale' })} ${styles.stale}`} data-testid="trending-stale">
+                    Last updated on {formatTrendingDay(staleDay)}. Trending data may be out of date.
+                </p>
+            )}
+        </>
     );
 }
 
@@ -82,7 +105,7 @@ export default function TrendingView({ response }: TrendingViewProps) {
             <div className={styles.header}>
                 <div className={styles.title}>
                     <h2 className={textCn('rs-h2')}>Trending</h2>
-                    <TrendingSubtitle />
+                    <TrendingSubtitle staleDay={trendingStaleDay(response)} />
                 </div>
                 {projects.length > HOME_TRENDING_CARDS && (
                     <Link href="/trending">

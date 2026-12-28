@@ -13,6 +13,7 @@ import {
     TRENDING_UNAVAILABLE_TEXT,
     TrendingSubtitle,
     isTrendingUnavailable,
+    trendingStaleDay,
 } from "@/app/ui/trending-view";
 import KodeeSad from "@/app/img/kodee/kodee-sad.png";
 
@@ -24,6 +25,7 @@ export default function TrendingResults() {
     const [loading, setLoading] = useState(true);
     const [hasMore, setHasMore] = useState(false);
     const [unavailable, setUnavailable] = useState(false);
+    const [staleDay, setStaleDay] = useState<string | null>(null);
     const nextPage = useRef(1);
     // Effects run twice in development; one request per page at a time keeps pages from repeating.
     const inFlight = useRef(false);
@@ -36,7 +38,10 @@ export default function TrendingResults() {
         const response = await getTrending(page, TRENDING_PAGE_SIZE);
         const results = response?.projects ?? [];
         // Only the first page decides; a failed later page just ends the list.
-        if (page === 1) setUnavailable(isTrendingUnavailable(response));
+        if (page === 1) {
+            setUnavailable(isTrendingUnavailable(response));
+            setStaleDay(trendingStaleDay(response));
+        }
         nextPage.current = page + 1;
         inFlight.current = false;
         setProjects(prev => [...prev, ...results]);
@@ -68,7 +73,7 @@ export default function TrendingResults() {
         <>
             <div style={{ margin: '24px 0' }}>
                 <h1 className={textCn("rs-h1")} style={{ margin: 0 }}>Trending</h1>
-                <TrendingSubtitle />
+                <TrendingSubtitle staleDay={staleDay} />
             </div>
 
             {projects.length > 0 ? (
