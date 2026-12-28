@@ -11,6 +11,7 @@ import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.hasSize
 import org.hamcrest.Matchers.`is`
 import org.hamcrest.Matchers.nullValue
+import io.micrometer.core.instrument.MeterRegistry
 import io.mockk.every
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -20,9 +21,12 @@ import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class TrendingControllerTest : BaseUnitWithDbLayerTest() {
 
@@ -38,11 +42,15 @@ class TrendingControllerTest : BaseUnitWithDbLayerTest() {
     @Autowired
     private lateinit var jdbcClient: JdbcClient
 
+    @Autowired
+    private lateinit var meterRegistry: MeterRegistry
+
     @MockkBean
     private lateinit var clock: Clock
 
     private val now: Instant = Instant.parse("2026-12-16T10:00:00Z")
-    private val yesterday: LocalDate = LocalDate.of(2026, 12, 15)
+    private val today: LocalDate = LocalDate.of(2026, 12, 16)
+    private val yesterday: LocalDate = today.minusDays(1)
 
     @BeforeEach
     fun setUp() {
@@ -62,6 +70,7 @@ class TrendingControllerTest : BaseUnitWithDbLayerTest() {
             status { isOk() }
             jsonPath("$.signal", `is`("github_stars"))
             jsonPath("$.day", `is`(yesterday.toString()))
+            jsonPath("$.stale", `is`(false))
             jsonPath("$.projects[*].project.id", contains(50002, 50001))
             jsonPath("$.projects[0].windowCount", `is`(20))
             jsonPath("$.projects[0].pastWindowMedian", `is`(2.5))
@@ -107,14 +116,66 @@ class TrendingControllerTest : BaseUnitWithDbLayerTest() {
     }
 
     @Test
-    fun `returns an empty list when the latest published day is more than 3 days old`() {
-        saveDay(yesterday.minusDays(3), TrendingDayStatus.PUBLISHED, listOf(50001))
+    @Sql("classpath:sql/TrendingControllerTest/seed.sql")
+    fun `serves a day 3 days behind today as fresh`() {
+        saveDay(today.minusDays(3), TrendingDayStatus.PUBLISHED, listOf(50001))
+
+        mockMvc.get("/trending").andExpect {
+            status { isOk() }
+            jsonPath("$.day", `is`(today.minusDays(3).toString()))
+            jsonPath("$.stale", `is`(false))
+            jsonPath("$.projects[*].project.id", contains(50001))
+        }
+    }
+
+    @Test
+    @Sql("classpath:sql/TrendingControllerTest/seed.sql")
+    fun `serves a day 4 days behind today flagged as stale`() {
+        saveDay(today.minusDays(4), TrendingDayStatus.PUBLISHED, listOf(50001))
+
+        mockMvc.get("/trending").andExpect {
+            status { isOk() }
+            jsonPath("$.day", `is`(today.minusDays(4).toString()))
+            jsonPath("$.stale", `is`(true))
+            jsonPath("$.projects[*].project.id", contains(50001))
+        }
+    }
+
+    @Test
+    @Sql("classpath:sql/TrendingControllerTest/seed.sql")
+    fun `keeps serving a month-old day flagged as stale`() {
+        saveDay(today.minusDays(30), TrendingDayStatus.PUBLISHED, listOf(50001))
+
+        mockMvc.get("/trending").andExpect {
+            status { isOk() }
+            jsonPath("$.day", `is`(today.minusDays(30).toString()))
+            jsonPath("$.stale", `is`(true))
+            jsonPath("$.projects[*].project.id", contains(50001))
+        }
+    }
+
+    @Test
+    fun `returns no day when nothing was ever published`() {
+        saveDay(yesterday, TrendingDayStatus.INSUFFICIENT_COVERAGE, emptyList())
 
         mockMvc.get("/trending").andExpect {
             status { isOk() }
             jsonPath("$.day", nullValue())
+            jsonPath("$.stale", `is`(false))
             jsonPath("$.projects", hasSize<Any>(0))
         }
+    }
+
+    @Test
+    fun `reports the age of the latest published day from the end of that day`() {
+        val gauge = meterRegistry.get(TrendingService.PUBLISHED_AGE).gauge()
+        assertTrue(gauge.value().isNaN())
+
+        saveDay(yesterday.minusDays(1), TrendingDayStatus.PUBLISHED, emptyList())
+        saveDay(yesterday, TrendingDayStatus.INSUFFICIENT_COVERAGE, emptyList())
+
+        // Latest published day is 2026-12-14, it ended at 2026-12-15T00:00Z; now is 2026-12-16T10:00Z.
+        assertEquals(Duration.ofHours(34).seconds.toDouble(), gauge.value())
     }
 
     private fun saveDay(day: LocalDate, status: TrendingDayStatus, projectIds: List<Int>) {
